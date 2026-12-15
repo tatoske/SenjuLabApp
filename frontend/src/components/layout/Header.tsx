@@ -12,7 +12,10 @@ import { cn } from "@/lib/utils";
 
 export function Header() {
   const { user } = useAuth();
-  const isStaff = user?.role === "admin" || user?.role === "trabajador";
+  const isStaff =
+    user?.role === "admin" ||
+    user?.role === "trabajador" ||
+    user?.role === "superadmin";
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     cn(

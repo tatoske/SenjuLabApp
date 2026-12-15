@@ -124,8 +124,8 @@ export async function authRoutes(app: FastifyInstance) {
     if (!user) {
       return reply.code(401).send({ error: "Credenciales incorrectas." });
     }
-    if (user.status !== "activo") {
-      return reply.code(403).send({ error: "Cuenta suspendida." });
+    if (user.status !== "activo" || user.deletedAt !== null) {
+      return reply.code(403).send({ error: "Cuenta suspendida o eliminada." });
     }
 
     const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);

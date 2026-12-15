@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { requireRole } from "../lib/auth.js";
+import { STAFF_ROLES, requireRole } from "../lib/auth.js";
 import {
   computeOrderTotals,
   getRewardEligibility,
@@ -28,7 +28,7 @@ const posCheckoutSchema = z.object({
 
 export async function posRoutes(app: FastifyInstance) {
   app.get("/api/pos/lookup", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { q } = request.query as { q?: string };
@@ -66,7 +66,7 @@ export async function posRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/pos/checkout", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const parsed = posCheckoutSchema.safeParse(request.body);
@@ -96,7 +96,7 @@ export async function posRoutes(app: FastifyInstance) {
 
         const productIds = parsed.data.items.map((i) => i.productId);
         const dbProducts = await tx.product.findMany({
-          where: { id: { in: productIds } },
+          where: { id: { in: productIds }, deletedAt: null },
         });
         const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
@@ -118,8 +118,8 @@ export async function posRoutes(app: FastifyInstance) {
 
         if (parsed.data.promoCode) {
           const cleanCode = parsed.data.promoCode.trim().toUpperCase();
-          const promo = await tx.promoCode.findUnique({
-            where: { code: cleanCode },
+          const promo = await tx.promoCode.findFirst({
+            where: { code: cleanCode, deletedAt: null },
           });
           const today = new Date().toISOString().slice(0, 10);
           const check = validatePromoForScope(promo, cleanCode, "pos", today);

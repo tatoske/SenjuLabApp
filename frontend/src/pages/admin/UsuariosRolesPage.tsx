@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +15,11 @@ import { apiFetch } from "@/lib/api";
 export function UsuariosRolesPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isStaff = user?.role === "admin" || user?.role === "trabajador";
+  const isStaff =
+    user?.role === "admin" ||
+    user?.role === "trabajador" ||
+    user?.role === "superadmin";
+  const isSuperAdmin = user?.role === "superadmin";
   const { data: users = [] } = useAdminUsersQuery(isStaff);
   const { data: cfg } = usePublicConfigQuery();
   const [phoneInput, setPhoneInput] = useState(
@@ -49,10 +54,24 @@ export function UsuariosRolesPage() {
       apiFetch(`/api/users/${id}/status`, { method: "PATCH" }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
       toast.success("Estado de usuario actualizado.");
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : "Solo Admin.");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/users/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
+      toast.success("Usuario ocultado del sistema.");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar.");
     },
   });
 
@@ -88,6 +107,7 @@ export function UsuariosRolesPage() {
               <th className="p-4">Puntos</th>
               <th className="p-4">Rol</th>
               <th className="p-4">Estado</th>
+              <th className="p-4 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -105,17 +125,21 @@ export function UsuariosRolesPage() {
                   <select
                     aria-label={`Rol de ${u.name}`}
                     value={u.role}
+                    disabled={!isSuperAdmin && u.role === "superadmin"}
                     onChange={(e) =>
                       roleMutation.mutate({
                         id: u.id,
                         role: e.target.value as UserRole,
                       })
                     }
-                    className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-semibold"
+                    className="h-9 rounded-md border border-input bg-background px-2.5 text-xs font-semibold disabled:opacity-60"
                   >
                     <option value="cliente">Cliente</option>
                     <option value="trabajador">Trabajador</option>
                     <option value="admin">Admin / Empresa</option>
+                    {(isSuperAdmin || u.role === "superadmin") && (
+                      <option value="superadmin">Super Admin</option>
+                    )}
                   </select>
                 </td>
                 <td className="p-4">
@@ -123,9 +147,27 @@ export function UsuariosRolesPage() {
                     type="button"
                     size="sm"
                     variant={u.status === "activo" ? "secondary" : "destructive"}
+                    disabled={u.id === user?.id}
                     onClick={() => statusMutation.mutate(u.id)}
                   >
                     {u.status === "activo" ? "Activo" : "Suspendido"}
+                  </Button>
+                </td>
+                <td className="p-4 text-right">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Eliminar a ${u.name}`}
+                    disabled={
+                      u.id === user?.id ||
+                      u.role === "superadmin" ||
+                      deleteMutation.isPending
+                    }
+                    onClick={() => deleteMutation.mutate(u.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                    Eliminar
                   </Button>
                 </td>
               </tr>

@@ -38,7 +38,9 @@ export function AuthPage() {
     if (user && !celebratingUser) {
       const target =
         redirect ||
-        (user.role === "admin" || user.role === "trabajador"
+        (user.role === "admin" ||
+        user.role === "trabajador" ||
+        user.role === "superadmin"
           ? "/ventas"
           : "/dashboard");
       navigate(target, { replace: true });
@@ -49,7 +51,9 @@ export function AuthPage() {
     setCelebratingUser(loggedUser);
     const target =
       redirect ||
-      (loggedUser.role === "admin" || loggedUser.role === "trabajador"
+      (loggedUser.role === "admin" ||
+      loggedUser.role === "trabajador" ||
+      loggedUser.role === "superadmin"
         ? "/ventas"
         : "/dashboard");
     window.setTimeout(() => {

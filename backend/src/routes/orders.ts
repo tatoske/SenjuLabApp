@@ -46,7 +46,7 @@ export async function orderRoutes(app: FastifyInstance) {
       const result = await prisma.$transaction(async (tx) => {
         const productIds = parsed.data.items.map((i) => i.productId);
         const dbProducts = await tx.product.findMany({
-          where: { id: { in: productIds } },
+          where: { id: { in: productIds }, deletedAt: null },
         });
         const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
@@ -68,8 +68,8 @@ export async function orderRoutes(app: FastifyInstance) {
 
         if (parsed.data.promoCode) {
           const cleanCode = parsed.data.promoCode.trim().toUpperCase();
-          const promo = await tx.promoCode.findUnique({
-            where: { code: cleanCode },
+          const promo = await tx.promoCode.findFirst({
+            where: { code: cleanCode, deletedAt: null },
           });
           const today = new Date().toISOString().slice(0, 10);
           const check = validatePromoForScope(

@@ -12,6 +12,19 @@ enum UserRole {
   cliente
   trabajador
   admin
+  superadmin
+}
+
+enum ChangeAction {
+  UPDATE
+  DELETE
+}
+
+enum ChangeStatus {
+  PENDING
+  RESTORED
+  PURGED
+  CONFIRMED
 }
 
 enum UserStatus {
@@ -69,6 +82,8 @@ model User {
   phone        String?
   favoriteGame String?         @default("DND")
   status         UserStatus      @default(activo)
+  deletedAt      DateTime?
+  deletedBy      String?
   lastLogin      DateTime        @default(now())
   lastActivityAt DateTime        @default(now())
   createdAt      DateTime        @default(now())
@@ -95,6 +110,8 @@ model StaffProfile {
   pinHash           String
   authEnabled       Boolean  @default(true)
   active            Boolean  @default(true)
+  deletedAt         DateTime?
+  deletedBy         String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }
@@ -113,6 +130,8 @@ model Product {
   stock       Int         @default(0)
   isExclusive Boolean     @default(false)
   imageUrl    String?
+  deletedAt   DateTime?
+  deletedBy   String?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   orderItems  OrderItem[]
@@ -129,6 +148,8 @@ model PromoCode {
   validUntil      String
   active          Boolean    @default(true)
   usageCount      Int        @default(0)
+  deletedAt       DateTime?
+  deletedBy       String?
   createdAt       DateTime   @default(now())
 }
 
@@ -203,6 +224,8 @@ model Event {
   location    String          @default("Senju Lab")
   capacity    Int             @default(10)
   videoUrl    String?
+  deletedAt   DateTime?
+  deletedBy   String?
   createdAt   DateTime        @default(now())
   reminders   EventReminder[]
 }
@@ -238,6 +261,8 @@ model PettyCashEntry {
   responsible String
   orderId     String?       @unique
   order       Order?        @relation(fields: [orderId], references: [id])
+  deletedAt   DateTime?
+  deletedBy   String?
   createdAt   DateTime      @default(now())
 }
 
@@ -255,4 +280,21 @@ model ActivityLog {
 model StoreConfig {
   id             String @id @default("default")
   whatsappNumber String @default("573001234567")
+}
+
+model ChangeRecord {
+  id             String       @id @default(cuid())
+  entityType     String
+  entityId       String
+  entityLabel    String
+  action         ChangeAction
+  status         ChangeStatus @default(PENDING)
+  beforeData     Json?
+  afterData      Json?
+  actorId        String?
+  actorName      String
+  actorRole      UserRole
+  resolvedAt     DateTime?
+  resolvedByName String?
+  createdAt      DateTime     @default(now())
 }

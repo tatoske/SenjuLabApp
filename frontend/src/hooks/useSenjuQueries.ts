@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type {
   ActivityLogEntry,
+  ChangeRecordItem,
   CustomerPaint,
   ManagedUser,
   PettyCashEntry,
@@ -279,6 +280,26 @@ export function useAnalyticsQuery(month: string, enabled = true) {
     queryFn: () =>
       apiFetch<AnalyticsSummary>(
         `/api/analytics?month=${encodeURIComponent(month)}`,
+      ),
+  });
+}
+
+export function useSuperAdminChangesQuery(
+  filters: { status?: string; entityType?: string; action?: string } = {},
+  enabled = true,
+) {
+  const params = new URLSearchParams();
+  if (filters.status) params.set("status", filters.status);
+  if (filters.entityType) params.set("entityType", filters.entityType);
+  if (filters.action) params.set("action", filters.action);
+  const qs = params.toString();
+
+  return useQuery({
+    queryKey: ["superadmin", "changes", qs],
+    enabled,
+    queryFn: () =>
+      apiFetch<{ changes: ChangeRecordItem[]; pendingCount: number }>(
+        `/api/superadmin/changes${qs ? `?${qs}` : ""}`,
       ),
   });
 }

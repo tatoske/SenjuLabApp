@@ -14,6 +14,7 @@ import { orderRoutes } from "./routes/orders.js";
 import { posRoutes } from "./routes/pos.js";
 import { productRoutes } from "./routes/products.js";
 import { promoRoutes } from "./routes/promos.js";
+import { superadminRoutes } from "./routes/superadmin.js";
 
 export async function createApp() {
   await ensureUploadDirs();
@@ -93,6 +94,7 @@ export async function createApp() {
   await app.register(clientPortalRoutes);
   await app.register(adminRoutes);
   await app.register(analyticsRoutes);
+  await app.register(superadminRoutes);
 
   return app;
 }

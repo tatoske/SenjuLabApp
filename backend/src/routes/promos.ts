@@ -1,7 +1,8 @@
 import type { PromoScope } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { optionalAuth, requireRole } from "../lib/auth.js";
+import { STAFF_ROLES, optionalAuth, requireRole } from "../lib/auth.js";
+import { recordChange, sanitizeSnapshot } from "../lib/changes.js";
 import { normalizePromoCategory, validatePromoForScope } from "../lib/loyalty.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -24,6 +25,7 @@ const promoSchema = z.object({
 export async function promoRoutes(app: FastifyInstance) {
   app.get("/api/promos", async () => {
     const rows = await prisma.promoCode.findMany({
+      where: { deletedAt: null },
       orderBy: { createdAt: "desc" },
     });
     return {
@@ -47,7 +49,9 @@ export async function promoRoutes(app: FastifyInstance) {
 
     const clean = parsed.data.code.trim().toUpperCase();
     const promo = clean
-      ? await prisma.promoCode.findUnique({ where: { code: clean } })
+      ? await prisma.promoCode.findFirst({
+          where: { code: clean, deletedAt: null },
+        })
       : null;
 
     const today = new Date().toISOString().slice(0, 10);
@@ -86,7 +90,7 @@ export async function promoRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/promos", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const parsed = promoSchema.safeParse(request.body);
@@ -123,11 +127,13 @@ export async function promoRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/promos/:id/toggle", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const existing = await prisma.promoCode.findUnique({ where: { id } });
+    const existing = await prisma.promoCode.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Promoción no encontrada." });
     }
@@ -136,6 +142,17 @@ export async function promoRoutes(app: FastifyInstance) {
       where: { id },
       data: { active: !existing.active },
     });
+
+    await recordChange({
+      entityType: "PromoCode",
+      entityId: updated.id,
+      entityLabel: updated.code,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: sanitizeSnapshot(updated),
+      actor,
+    });
+
     await prisma.activityLog.create({
       data: {
         userId: actor.id,
@@ -145,21 +162,39 @@ export async function promoRoutes(app: FastifyInstance) {
         description: `${updated.active ? "Activó" : "Pausó"} código promocional ${updated.code}`,
       },
     });
+
     return {
       promo: { ...updated, category: normalizePromoCategory(updated.category) },
     };
   });
 
   app.delete("/api/promos/:id", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const existing = await prisma.promoCode.findUnique({ where: { id } });
+    const existing = await prisma.promoCode.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Promoción no encontrada." });
     }
-    await prisma.promoCode.delete({ where: { id } });
+
+    await prisma.promoCode.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: actor.name, active: false },
+    });
+
+    await recordChange({
+      entityType: "PromoCode",
+      entityId: existing.id,
+      entityLabel: existing.code,
+      action: "DELETE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: null,
+      actor,
+    });
+
     await prisma.activityLog.create({
       data: {
         userId: actor.id,

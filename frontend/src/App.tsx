@@ -22,6 +22,7 @@ import { TiendaPage } from "@/pages/TiendaPage";
 import { ActividadLogPage } from "@/pages/admin/ActividadLogPage";
 import { AnaliticaPage } from "@/pages/admin/AnaliticaPage";
 import { CajaMenorPage } from "@/pages/admin/CajaMenorPage";
+import { CambiosSuperAdminPage } from "@/pages/admin/CambiosSuperAdminPage";
 import { EventosAdminPage } from "@/pages/admin/EventosAdminPage";
 import { InventarioPage } from "@/pages/admin/InventarioPage";
 import { PosVentasPage } from "@/pages/admin/PosVentasPage";
@@ -214,6 +215,14 @@ export function App() {
                 element={
                   <SiteLayout>
                     <ActividadLogPage />
+                  </SiteLayout>
+                }
+              />
+              <Route
+                path="/cambios"
+                element={
+                  <SiteLayout>
+                    <CambiosSuperAdminPage />
                   </SiteLayout>
                 }
               />

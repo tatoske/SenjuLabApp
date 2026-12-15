@@ -4,12 +4,12 @@ import {
   getMonthKey,
   type AnalyticsOrderInput,
 } from "../lib/analytics.js";
-import { requireRole } from "../lib/auth.js";
+import { STAFF_ROLES, requireRole } from "../lib/auth.js";
 import { prisma } from "../lib/prisma.js";
 
 export async function analyticsRoutes(app: FastifyInstance) {
   app.get("/api/analytics", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { month } = request.query as { month?: string };

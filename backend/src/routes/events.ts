@@ -1,6 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { optionalAuth, requireAuth, requireRole } from "../lib/auth.js";
+import {
+  STAFF_ROLES,
+  optionalAuth,
+  requireAuth,
+  requireRole,
+} from "../lib/auth.js";
+import { recordChange, sanitizeSnapshot } from "../lib/changes.js";
 import { prisma } from "../lib/prisma.js";
 
 const eventSchema = z.object({
@@ -18,6 +24,7 @@ export async function eventRoutes(app: FastifyInstance) {
   app.get("/api/events", async (request) => {
     const actor = await optionalAuth(request);
     const events = await prisma.event.findMany({
+      where: { deletedAt: null },
       include: {
         reminders: {
           select: {
@@ -28,6 +35,8 @@ export async function eventRoutes(app: FastifyInstance) {
       },
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
     });
+
+    const isStaff = actor && STAFF_ROLES.includes(actor.role);
 
     return {
       events: events.map((ev) => ({
@@ -45,16 +54,13 @@ export async function eventRoutes(app: FastifyInstance) {
         hasReminder: actor
           ? ev.reminders.some((r) => r.userId === actor.id)
           : false,
-        attendees:
-          actor && (actor.role === "admin" || actor.role === "trabajador")
-            ? ev.reminders.map((r) => r.user)
-            : undefined,
+        attendees: isStaff ? ev.reminders.map((r) => r.user) : undefined,
       })),
     };
   });
 
   app.post("/api/events", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const parsed = eventSchema.safeParse(request.body);
@@ -76,7 +82,7 @@ export async function eventRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/events/:id", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
@@ -85,10 +91,28 @@ export async function eventRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: "Datos del evento inválidos." });
     }
 
+    const before = await prisma.event.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!before) {
+      return reply.code(404).send({ error: "Evento no encontrado." });
+    }
+
     const updated = await prisma.event.update({
       where: { id },
       data: parsed.data,
     });
+
+    await recordChange({
+      entityType: "Event",
+      entityId: updated.id,
+      entityLabel: updated.title,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(before),
+      afterData: sanitizeSnapshot(updated),
+      actor,
+    });
+
     await prisma.activityLog.create({
       data: {
         userId: actor.id,
@@ -102,15 +126,32 @@ export async function eventRoutes(app: FastifyInstance) {
   });
 
   app.delete("/api/events/:id", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const existing = await prisma.event.findUnique({ where: { id } });
+    const existing = await prisma.event.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Evento no encontrado." });
     }
-    await prisma.event.delete({ where: { id } });
+
+    await prisma.event.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: actor.name },
+    });
+
+    await recordChange({
+      entityType: "Event",
+      entityId: existing.id,
+      entityLabel: existing.title,
+      action: "DELETE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: null,
+      actor,
+    });
+
     await prisma.activityLog.create({
       data: {
         userId: actor.id,
@@ -128,8 +169,8 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const event = await prisma.event.findUnique({
-      where: { id },
+    const event = await prisma.event.findFirst({
+      where: { id, deletedAt: null },
       include: { _count: { select: { reminders: true } } },
     });
     if (!event) {

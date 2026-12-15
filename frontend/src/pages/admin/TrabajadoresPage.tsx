@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, Clock, DollarSign, KeyRound, ShieldCheck } from "lucide-react";
+import {
+  Briefcase,
+  Clock,
+  DollarSign,
+  KeyRound,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +20,10 @@ import { formatCOP } from "@/lib/utils";
 export function TrabajadoresPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isStaff = user?.role === "admin" || user?.role === "trabajador";
+  const isStaff =
+    user?.role === "admin" ||
+    user?.role === "trabajador" ||
+    user?.role === "superadmin";
   const { data: staff = [] } = useAdminStaffQuery(isStaff);
 
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
@@ -99,10 +109,24 @@ export function TrabajadoresPage() {
       apiFetch(`/api/staff/${id}/auth`, { method: "PATCH" }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin", "staff"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
       toast.success("Estado de autenticación actualizado.");
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : "Solo Admin.");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/staff/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin", "staff"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
+      toast.success("Trabajador ocultado del listado.");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar.");
     },
   });
 
@@ -150,6 +174,17 @@ export function TrabajadoresPage() {
                     onClick={() => editMember(member)}
                   >
                     Editar
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={`Eliminar a ${member.name}`}
+                    disabled={deleteMutation.isPending}
+                    onClick={() => deleteMutation.mutate(member.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-destructive" aria-hidden="true" />
+                    Eliminar
                   </Button>
                 </div>
               </div>

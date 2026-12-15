@@ -1,10 +1,18 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Pencil,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
+import type { PettyCashEntry } from "@/data/admin";
 import { usePettyCashQuery } from "@/hooks/useSenjuQueries";
 import { apiFetch } from "@/lib/api";
 import { formatCOP } from "@/lib/utils";
@@ -12,12 +20,16 @@ import { formatCOP } from "@/lib/utils";
 export function CajaMenorPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isStaff = user?.role === "admin" || user?.role === "trabajador";
+  const isStaff =
+    user?.role === "admin" ||
+    user?.role === "trabajador" ||
+    user?.role === "superadmin";
   const { data } = usePettyCashQuery(isStaff);
 
   const entries = data?.entries ?? [];
   const summary = data?.summary ?? { ingresos: 0, egresos: 0, balance: 0 };
 
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [type, setType] = useState<"ingreso" | "egreso">("egreso");
   const [concept, setConcept] = useState("");
   const [category, setCategory] = useState("Insumos café");
@@ -27,26 +39,73 @@ export function CajaMenorPage() {
     document.title = "Caja Menor | Empresa Senju Lab";
   }, []);
 
-  const addMutation = useMutation({
-    mutationFn: () =>
-      apiFetch("/api/petty-cash", {
-        method: "POST",
-        body: JSON.stringify({
-          type,
-          concept: concept.trim(),
-          category,
-          amount: Number(amount),
-        }),
-      }),
+  const resetForm = () => {
+    setEditingId(undefined);
+    setType("egreso");
+    setConcept("");
+    setCategory("Insumos café");
+    setAmount(25000);
+  };
+
+  const editEntry = (entry: PettyCashEntry) => {
+    setEditingId(entry.id);
+    setType(entry.type);
+    setConcept(entry.concept);
+    setCategory(entry.category);
+    setAmount(entry.amount);
+  };
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        type,
+        concept: concept.trim(),
+        category,
+        amount: Number(amount),
+      };
+      return editingId
+        ? apiFetch(`/api/petty-cash/${editingId}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          })
+        : apiFetch("/api/petty-cash", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["admin", "petty-cash"],
       });
-      toast.success("Movimiento de caja menor registrado.");
-      setConcept("");
+      await queryClient.invalidateQueries({
+        queryKey: ["superadmin", "changes"],
+      });
+      toast.success(
+        editingId
+          ? "Movimiento de caja actualizado."
+          : "Movimiento de caja menor registrado.",
+      );
+      resetForm();
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : "Error al registrar.");
+      toast.error(err instanceof Error ? err.message : "Error al guardar.");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/petty-cash/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["admin", "petty-cash"],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["superadmin", "changes"],
+      });
+      toast.success("Movimiento ocultado de caja menor.");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar.");
     },
   });
 
@@ -97,6 +156,7 @@ export function CajaMenorPage() {
                 <th className="p-4">Categoría</th>
                 <th className="p-4">Responsable</th>
                 <th className="p-4 text-right">Monto</th>
+                <th className="p-4 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -131,6 +191,32 @@ export function CajaMenorPage() {
                     {entry.type === "ingreso" ? "+" : "-"}
                     {formatCOP(entry.amount)}
                   </td>
+                  <td className="p-4 text-right">
+                    <div className="inline-flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Editar movimiento ${entry.concept}`}
+                        onClick={() => editEntry(entry)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-label={`Eliminar movimiento ${entry.concept}`}
+                        disabled={deleteMutation.isPending}
+                        onClick={() => deleteMutation.mutate(entry.id)}
+                      >
+                        <Trash2
+                          className="h-3.5 w-3.5 text-destructive"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -141,14 +227,27 @@ export function CajaMenorPage() {
           onSubmit={(e) => {
             e.preventDefault();
             if (!concept.trim() || amount <= 0) return;
-            addMutation.mutate();
+            saveMutation.mutate();
           }}
           className="space-y-3.5 self-start rounded-2xl border border-border bg-card p-5 panel-shadow"
         >
-          <h2 className="flex items-center gap-2 text-lg font-bold">
-            <Wallet className="h-4 w-4 text-plum" aria-hidden="true" />
-            Registrar movimiento
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Wallet className="h-4 w-4 text-plum" aria-hidden="true" />
+              {editingId ? "Editar movimiento" : "Registrar movimiento"}
+            </h2>
+            {editingId && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={resetForm}
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                Cancelar
+              </Button>
+            )}
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             {(["ingreso", "egreso"] as const).map((kind) => (
@@ -214,10 +313,10 @@ export function CajaMenorPage() {
 
           <Button
             type="submit"
-            disabled={addMutation.isPending}
+            disabled={saveMutation.isPending}
             className="w-full"
           >
-            Guardar movimiento
+            {editingId ? "Actualizar movimiento" : "Guardar movimiento"}
           </Button>
         </form>
       </div>

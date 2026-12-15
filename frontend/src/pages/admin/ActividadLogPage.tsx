@@ -6,7 +6,10 @@ import { useActivityLogsQuery } from "@/hooks/useSenjuQueries";
 
 export function ActividadLogPage() {
   const { user } = useAuth();
-  const isStaff = user?.role === "admin" || user?.role === "trabajador";
+  const isStaff =
+    user?.role === "admin" ||
+    user?.role === "trabajador" ||
+    user?.role === "superadmin";
   const { data: activityLogs = [] } = useActivityLogsQuery(isStaff);
 
   const [roleFilter, setRoleFilter] = useState("all");
@@ -64,6 +67,9 @@ export function ActividadLogPage() {
           <option value="cliente">Cliente</option>
           <option value="trabajador">Trabajador</option>
           <option value="admin">Admin</option>
+          {user?.role === "superadmin" && (
+            <option value="superadmin">Super Admin</option>
+          )}
         </select>
 
         <select

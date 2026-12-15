@@ -20,7 +20,10 @@ function currentMonthIso(): string {
 
 export function AnaliticaPage() {
   const { user } = useAuth();
-  const isStaff = user?.role === "admin" || user?.role === "trabajador";
+  const isStaff =
+    user?.role === "admin" ||
+    user?.role === "trabajador" ||
+    user?.role === "superadmin";
   const [selectedMonth, setSelectedMonth] = useState(currentMonthIso);
   const { data, isLoading } = useAnalyticsQuery(selectedMonth, isStaff);
 

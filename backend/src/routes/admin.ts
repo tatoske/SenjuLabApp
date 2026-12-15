@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { requireRole } from "../lib/auth.js";
+import { ADMIN_ROLES, STAFF_ROLES, requireRole } from "../lib/auth.js";
+import { recordChange, sanitizeSnapshot } from "../lib/changes.js";
 import { computePettyCashSummary } from "../lib/loyalty.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -35,7 +36,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.put("/api/config/whatsapp", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const parsed = z
@@ -68,10 +69,11 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.get("/api/staff", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const rows = await prisma.staffProfile.findMany({
+      where: { deletedAt: null },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
@@ -91,7 +93,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/staff", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin"]);
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
     if (!actor) return;
 
     const parsed = staffSchema.safeParse(request.body);
@@ -130,7 +132,7 @@ export async function adminRoutes(app: FastifyInstance) {
     });
 
     await prisma.user.updateMany({
-      where: { email: created.email, role: "cliente" },
+      where: { email: created.email, role: "cliente", deletedAt: null },
       data: { role: "trabajador" },
     });
 
@@ -148,13 +150,20 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/staff/:id", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin"]);
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
     const parsed = staffSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "Datos inválidos." });
+    }
+
+    const before = await prisma.staffProfile.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!before) {
+      return reply.code(404).send({ error: "Trabajador no encontrado." });
     }
 
     const data: Record<string, unknown> = {
@@ -174,19 +183,16 @@ export async function adminRoutes(app: FastifyInstance) {
     const updated = await prisma.staffProfile.update({
       where: { id },
       data,
-      select: {
-        id: true,
-        name: true,
-        roleTitle: true,
-        shift: true,
-        workDays: true,
-        salaryCOP: true,
-        commissionPercent: true,
-        phone: true,
-        email: true,
-        authEnabled: true,
-        active: true,
-      },
+    });
+
+    await recordChange({
+      entityType: "StaffProfile",
+      entityId: updated.id,
+      entityLabel: updated.name,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(before),
+      afterData: sanitizeSnapshot(updated),
+      actor,
     });
 
     await prisma.activityLog.create({
@@ -199,15 +205,19 @@ export async function adminRoutes(app: FastifyInstance) {
       },
     });
 
-    return { member: updated };
+    return {
+      member: sanitizeSnapshot(updated),
+    };
   });
 
   app.patch("/api/staff/:id/auth", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin"]);
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const existing = await prisma.staffProfile.findUnique({ where: { id } });
+    const existing = await prisma.staffProfile.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Trabajador no encontrado." });
     }
@@ -215,17 +225,21 @@ export async function adminRoutes(app: FastifyInstance) {
     const updated = await prisma.staffProfile.update({
       where: { id },
       data: { authEnabled: !existing.authEnabled },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        authEnabled: true,
-      },
     });
 
     await prisma.user.updateMany({
-      where: { email: updated.email },
+      where: { email: updated.email, deletedAt: null },
       data: { status: updated.authEnabled ? "activo" : "suspendido" },
+    });
+
+    await recordChange({
+      entityType: "StaffProfile",
+      entityId: updated.id,
+      entityLabel: `${updated.name} (Acceso)`,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: sanitizeSnapshot(updated),
+      actor,
     });
 
     await prisma.activityLog.create({
@@ -238,14 +252,72 @@ export async function adminRoutes(app: FastifyInstance) {
       },
     });
 
-    return { member: updated };
+    return {
+      member: {
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        authEnabled: updated.authEnabled,
+      },
+    };
+  });
+
+  app.delete("/api/staff/:id", async (request, reply) => {
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
+    if (!actor) return;
+
+    const { id } = request.params as { id: string };
+    const existing = await prisma.staffProfile.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!existing) {
+      return reply.code(404).send({ error: "Trabajador no encontrado." });
+    }
+
+    await prisma.staffProfile.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: actor.name, authEnabled: false },
+    });
+
+    await prisma.user.updateMany({
+      where: { email: existing.email, role: { not: "superadmin" } },
+      data: { status: "suspendido" },
+    });
+
+    await recordChange({
+      entityType: "StaffProfile",
+      entityId: existing.id,
+      entityLabel: existing.name,
+      action: "DELETE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: null,
+      actor,
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        activityType: "rol",
+        description: `Eliminó trabajador "${existing.name}"`,
+      },
+    });
+
+    return { ok: true };
   });
 
   app.get("/api/users", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const users = await prisma.user.findMany({
+      where: {
+        deletedAt: null,
+        ...(actor.role !== "superadmin"
+          ? { role: { not: "superadmin" } }
+          : {}),
+      },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -262,21 +334,48 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/users/:id/role", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin"]);
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
     const parsed = z
-      .object({ role: z.enum(["cliente", "trabajador", "admin"]) })
+      .object({
+        role: z.enum(["cliente", "trabajador", "admin", "superadmin"]),
+      })
       .safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "Rol inválido." });
     }
 
+    const before = await prisma.user.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!before) {
+      return reply.code(404).send({ error: "Usuario no encontrado." });
+    }
+
+    if (
+      (before.role === "superadmin" || parsed.data.role === "superadmin") &&
+      actor.role !== "superadmin"
+    ) {
+      return reply.code(403).send({
+        error: "Solo un Super Admin puede gestionar el rol Super Admin.",
+      });
+    }
+
     const updated = await prisma.user.update({
       where: { id },
       data: { role: parsed.data.role },
-      select: { id: true, name: true, role: true },
+    });
+
+    await recordChange({
+      entityType: "User",
+      entityId: updated.id,
+      entityLabel: `${updated.name} (Rol)`,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(before),
+      afterData: sanitizeSnapshot(updated),
+      actor,
     });
 
     await prisma.activityLog.create({
@@ -289,24 +388,42 @@ export async function adminRoutes(app: FastifyInstance) {
       },
     });
 
-    return { user: updated };
+    return {
+      user: { id: updated.id, name: updated.name, role: updated.role },
+    };
   });
 
   app.patch("/api/users/:id/status", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin"]);
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const existing = await prisma.user.findUnique({ where: { id } });
+    const existing = await prisma.user.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Usuario no encontrado." });
+    }
+    if (existing.role === "superadmin" && actor.role !== "superadmin") {
+      return reply.code(403).send({
+        error: "No puedes suspender a un Super Admin.",
+      });
     }
 
     const nextStatus = existing.status === "activo" ? "suspendido" : "activo";
     const updated = await prisma.user.update({
       where: { id },
       data: { status: nextStatus },
-      select: { id: true, name: true, status: true },
+    });
+
+    await recordChange({
+      entityType: "User",
+      entityId: updated.id,
+      entityLabel: `${updated.name} (Estado)`,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: sanitizeSnapshot(updated),
+      actor,
     });
 
     await prisma.activityLog.create({
@@ -319,14 +436,66 @@ export async function adminRoutes(app: FastifyInstance) {
       },
     });
 
-    return { user: updated };
+    return {
+      user: { id: updated.id, name: updated.name, status: updated.status },
+    };
+  });
+
+  app.delete("/api/users/:id", async (request, reply) => {
+    const actor = await requireRole(request, reply, ADMIN_ROLES);
+    if (!actor) return;
+
+    const { id } = request.params as { id: string };
+    const existing = await prisma.user.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!existing) {
+      return reply.code(404).send({ error: "Usuario no encontrado." });
+    }
+    if (existing.role === "superadmin") {
+      return reply.code(403).send({
+        error: "No se puede eliminar la cuenta Super Admin.",
+      });
+    }
+
+    await prisma.user.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        deletedBy: actor.name,
+        status: "suspendido",
+      },
+    });
+
+    await recordChange({
+      entityType: "User",
+      entityId: existing.id,
+      entityLabel: `${existing.name} (${existing.email})`,
+      action: "DELETE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: null,
+      actor,
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        activityType: "rol",
+        description: `Eliminó usuario "${existing.name}"`,
+      },
+    });
+
+    return { ok: true };
   });
 
   app.get("/api/petty-cash", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const entries = await prisma.pettyCashEntry.findMany({
+      where: { deletedAt: null },
       orderBy: { createdAt: "desc" },
     });
     return {
@@ -336,7 +505,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/petty-cash", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const parsed = pettyCashSchema.safeParse(request.body);
@@ -364,8 +533,93 @@ export async function adminRoutes(app: FastifyInstance) {
     return reply.code(201).send({ entry });
   });
 
+  app.patch("/api/petty-cash/:id", async (request, reply) => {
+    const actor = await requireRole(request, reply, STAFF_ROLES);
+    if (!actor) return;
+
+    const { id } = request.params as { id: string };
+    const parsed = pettyCashSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "Movimiento inválido." });
+    }
+
+    const before = await prisma.pettyCashEntry.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!before) {
+      return reply.code(404).send({ error: "Movimiento no encontrado." });
+    }
+
+    const updated = await prisma.pettyCashEntry.update({
+      where: { id },
+      data: parsed.data,
+    });
+
+    await recordChange({
+      entityType: "PettyCashEntry",
+      entityId: updated.id,
+      entityLabel: updated.concept,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(before),
+      afterData: sanitizeSnapshot(updated),
+      actor,
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        activityType: "caja",
+        description: `Editó movimiento de caja menor: ${updated.concept}`,
+      },
+    });
+
+    return { entry: updated };
+  });
+
+  app.delete("/api/petty-cash/:id", async (request, reply) => {
+    const actor = await requireRole(request, reply, STAFF_ROLES);
+    if (!actor) return;
+
+    const { id } = request.params as { id: string };
+    const existing = await prisma.pettyCashEntry.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!existing) {
+      return reply.code(404).send({ error: "Movimiento no encontrado." });
+    }
+
+    await prisma.pettyCashEntry.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: actor.name },
+    });
+
+    await recordChange({
+      entityType: "PettyCashEntry",
+      entityId: existing.id,
+      entityLabel: existing.concept,
+      action: "DELETE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: null,
+      actor,
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        activityType: "caja",
+        description: `Eliminó movimiento de caja menor: ${existing.concept}`,
+      },
+    });
+
+    return { ok: true };
+  });
+
   app.get("/api/activity-logs", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const logs = await prisma.activityLog.findMany({

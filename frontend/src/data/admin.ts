@@ -1,4 +1,4 @@
-export type UserRole = "cliente" | "trabajador" | "admin";
+export type UserRole = "cliente" | "trabajador" | "admin" | "superadmin";
 
 export type ShiftType = "Mañana" | "Tarde" | "Noche" | "Fin de semana";
 
@@ -55,4 +55,24 @@ export interface CustomerPaint {
   finish: "Base" | "Layer" | "Shade" | "Contrast" | "Metallic" | string;
   colorHex: string;
   status: "En mi mesa" | "Por comprar" | string;
+}
+
+export type ChangeAction = "UPDATE" | "DELETE";
+export type ChangeStatus = "PENDING" | "RESTORED" | "PURGED" | "CONFIRMED";
+
+export interface ChangeRecordItem {
+  id: string;
+  entityType: string;
+  entityId: string;
+  entityLabel: string;
+  action: ChangeAction;
+  status: ChangeStatus;
+  beforeData?: Record<string, unknown> | null;
+  afterData?: Record<string, unknown> | null;
+  actorId?: string | null;
+  actorName: string;
+  actorRole: UserRole;
+  resolvedAt?: string | null;
+  resolvedByName?: string | null;
+  createdAt: string;
 }

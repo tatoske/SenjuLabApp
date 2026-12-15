@@ -1,7 +1,8 @@
 import type { ProductSize } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { requireRole } from "../lib/auth.js";
+import { STAFF_ROLES, requireRole } from "../lib/auth.js";
+import { recordChange, sanitizeSnapshot } from "../lib/changes.js";
 import { prisma } from "../lib/prisma.js";
 import { saveUploadedFile } from "../lib/uploads.js";
 
@@ -33,6 +34,7 @@ const productSchema = z.object({
 export async function productRoutes(app: FastifyInstance) {
   app.get("/api/products", async () => {
     const rows = await prisma.product.findMany({
+      where: { deletedAt: null },
       orderBy: { createdAt: "desc" },
     });
     return {
@@ -41,7 +43,7 @@ export async function productRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/uploads/image", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const file = await request.file();
@@ -74,7 +76,7 @@ export async function productRoutes(app: FastifyInstance) {
   });
 
   app.post("/api/products", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const parsed = productSchema.safeParse(request.body);
@@ -106,13 +108,20 @@ export async function productRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/products/:id", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
     const parsed = productSchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.code(400).send({ error: "Datos de producto inválidos." });
+    }
+
+    const before = await prisma.product.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!before) {
+      return reply.code(404).send({ error: "Producto no encontrado." });
     }
 
     const updated = await prisma.product.update({
@@ -122,6 +131,16 @@ export async function productRoutes(app: FastifyInstance) {
         size: toDbSize(parsed.data.size),
         imageUrl: parsed.data.imageUrl ?? null,
       },
+    });
+
+    await recordChange({
+      entityType: "Product",
+      entityId: updated.id,
+      entityLabel: updated.name,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(before),
+      afterData: sanitizeSnapshot(updated),
+      actor,
     });
 
     await prisma.activityLog.create({
@@ -138,7 +157,7 @@ export async function productRoutes(app: FastifyInstance) {
   });
 
   app.patch("/api/products/:id/stock", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
@@ -147,7 +166,9 @@ export async function productRoutes(app: FastifyInstance) {
       return reply.code(400).send({ error: "Delta inválido." });
     }
 
-    const existing = await prisma.product.findUnique({ where: { id } });
+    const existing = await prisma.product.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Producto no encontrado." });
     }
@@ -156,6 +177,16 @@ export async function productRoutes(app: FastifyInstance) {
     const updated = await prisma.product.update({
       where: { id },
       data: { stock: nextStock },
+    });
+
+    await recordChange({
+      entityType: "Product",
+      entityId: updated.id,
+      entityLabel: `${updated.name} (Stock)`,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: sanitizeSnapshot(updated),
+      actor,
     });
 
     await prisma.activityLog.create({
@@ -172,16 +203,32 @@ export async function productRoutes(app: FastifyInstance) {
   });
 
   app.delete("/api/products/:id", async (request, reply) => {
-    const actor = await requireRole(request, reply, ["admin", "trabajador"]);
+    const actor = await requireRole(request, reply, STAFF_ROLES);
     if (!actor) return;
 
     const { id } = request.params as { id: string };
-    const existing = await prisma.product.findUnique({ where: { id } });
+    const existing = await prisma.product.findFirst({
+      where: { id, deletedAt: null },
+    });
     if (!existing) {
       return reply.code(404).send({ error: "Producto no encontrado." });
     }
 
-    await prisma.product.delete({ where: { id } });
+    await prisma.product.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: actor.name },
+    });
+
+    await recordChange({
+      entityType: "Product",
+      entityId: existing.id,
+      entityLabel: existing.name,
+      action: "DELETE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: null,
+      actor,
+    });
+
     await prisma.activityLog.create({
       data: {
         userId: actor.id,

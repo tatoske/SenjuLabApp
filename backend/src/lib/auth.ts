@@ -17,6 +17,9 @@ export function getIdleTimeoutMs(): number {
   return (Number.isFinite(mins) && mins > 0 ? mins : 15) * 60 * 1000;
 }
 
+export const STAFF_ROLES: UserRole[] = ["trabajador", "admin", "superadmin"];
+export const ADMIN_ROLES: UserRole[] = ["admin", "superadmin"];
+
 export interface JwtPayload {
   sub: string;
   role: UserRole;
@@ -41,10 +44,11 @@ export async function optionalAuth(request: FastifyRequest) {
         phone: true,
         favoriteGame: true,
         status: true,
+        deletedAt: true,
         lastActivityAt: true,
       },
     });
-    if (!user || user.status !== "activo") return null;
+    if (!user || user.status !== "activo" || user.deletedAt !== null) return null;
 
     const nowMs = Date.now();
     const idleMs = getIdleTimeoutMs();
