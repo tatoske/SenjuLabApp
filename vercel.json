@@ -4,12 +4,16 @@
   "buildCommand": "node scripts/build-vercel.mjs",
   "outputDirectory": "frontend/dist",
   "functions": {
-    "api/[...path].ts": {
+    "api/index.ts": {
       "maxDuration": 30,
       "includeFiles": "backend/node_modules/.prisma/**"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
