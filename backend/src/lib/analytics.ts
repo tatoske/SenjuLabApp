@@ -3,7 +3,7 @@ export interface AnalyticsOrderLine {
   name: string;
   quantity: number;
   unitPrice: number;
-  store?: "tienda" | "cafeteria";
+  store?: "tienda" | "cafeteria" | "pinturas";
   category?: string;
 }
 

@@ -88,4 +88,50 @@ describe("Utilidades, Storefront y ActivityCalendar", () => {
     fireEvent.click(lightBtn);
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
+
+  it("filtra por disponibilidad y muestra código de color en pinturas", () => {
+    const mixed = [
+      {
+        id: "paint-val-1",
+        name: "Azul Ultramar",
+        category: "Pinturas Acrílicas",
+        material: "Acrílico",
+        finish: "Mate",
+        brand: "Vallejo",
+        colorCode: "VAL-70.839",
+        colorHex: "#1d4ed8",
+        type: "Pinturas",
+        size: "Pequeña" as const,
+        available: true,
+        description: "Pintura acrílica de alta cobertura.",
+        price: 18000,
+        stock: 6,
+        store: "pinturas" as const,
+      },
+      {
+        id: "paint-paused-2",
+        name: "Removedor Acrílico",
+        category: "Removedores y Solventes",
+        material: "Solvente suave",
+        finish: "Líquido",
+        brand: "AK Interactive",
+        type: "Removedores",
+        size: "Mediana" as const,
+        available: false,
+        description: "Para limpiar miniaturas.",
+        price: 32000,
+        stock: 4,
+        store: "pinturas" as const,
+      },
+    ];
+
+    renderWithProviders(<Storefront mode="tienda" products={mixed} />);
+    expect(screen.getByText("Ref. VAL-70.839")).toBeInTheDocument();
+    expect(screen.getAllByText("No disponible").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByLabelText("Solo disponibles"));
+    expect(screen.getByText("1 productos")).toBeInTheDocument();
+    expect(screen.getByText("Azul Ultramar")).toBeInTheDocument();
+    expect(screen.queryByText("Removedor Acrílico")).not.toBeInTheDocument();
+  });
 });

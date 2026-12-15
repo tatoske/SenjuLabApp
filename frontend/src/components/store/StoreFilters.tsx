@@ -52,7 +52,7 @@ export function StoreFilters({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={
             isTienda
-              ? "Buscar pinturas, miniaturas…"
+              ? "Buscar miniaturas, pinturas, código de color o removedor…"
               : "Buscar bebidas, sándwiches, snacks…"
           }
           aria-label={
@@ -141,6 +141,8 @@ export function StoreFilters({
             <option value="all">Todos los productos</option>
             <option value="Miniaturas">Miniaturas</option>
             <option value="Pinturas">Pinturas</option>
+            <option value="Primers">Primers</option>
+            <option value="Removedores">Removedores</option>
             <option value="Pinceles">Pinceles</option>
             <option value="Accesorios">Accesorios</option>
           </select>
@@ -154,7 +156,7 @@ export function StoreFilters({
           onChange={(e) => onOnlyExistingChange(e.target.checked)}
           className="h-4 w-4 accent-plum"
         />
-        Solo existentes en stock
+        Solo disponibles
       </label>
     </div>
   );

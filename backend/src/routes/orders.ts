@@ -6,7 +6,7 @@ import { prisma } from "../lib/prisma.js";
 
 const checkoutSchema = z.object({
   orderType: z.enum(["compra", "reserva"]),
-  storeScope: z.enum(["tienda", "cafeteria"]).default("tienda"),
+  storeScope: z.enum(["tienda", "cafeteria", "pinturas"]).default("tienda"),
   promoCode: z.string().nullable().optional(),
   notes: z.string().optional(),
   items: z
@@ -54,6 +54,11 @@ export async function orderRoutes(app: FastifyInstance) {
           const prod = productMap.get(item.productId);
           if (!prod) {
             throw new Error(`Producto no encontrado (${item.productId}).`);
+          }
+          if (!prod.available) {
+            throw new Error(
+              `El producto "${prod.name}" no está disponible en este momento.`,
+            );
           }
           if (prod.stock < item.quantity) {
             throw new Error(

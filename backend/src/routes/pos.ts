@@ -105,6 +105,11 @@ export async function posRoutes(app: FastifyInstance) {
           if (!prod) {
             throw new Error(`Producto no encontrado (${item.productId}).`);
           }
+          if (!prod.available) {
+            throw new Error(
+              `El producto "${prod.name}" no está disponible en este momento.`,
+            );
+          }
           if (prod.stock < item.quantity) {
             throw new Error(
               `Stock insuficiente para "${prod.name}" (disponibles: ${prod.stock}).`,

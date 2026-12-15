@@ -40,7 +40,9 @@ export async function promoRoutes(app: FastifyInstance) {
     const parsed = z
       .object({
         code: z.string(),
-        storeScope: z.enum(["tienda", "cafeteria", "pos"]).default("tienda"),
+        storeScope: z
+          .enum(["tienda", "cafeteria", "pinturas", "pos"])
+          .default("tienda"),
       })
       .safeParse(request.body);
     if (!parsed.success) {

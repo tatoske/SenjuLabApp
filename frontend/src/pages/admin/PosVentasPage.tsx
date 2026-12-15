@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { PaymentSuccessModal } from "@/components/feedback/SuccessCelebration";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { Button } from "@/components/ui/Button";
-import type { Product, PromoItem } from "@/data/catalog";
+import type { Product, PromoItem, StoreScope } from "@/data/catalog";
 import { useProductsQuery } from "@/hooks/useSenjuQueries";
 import { apiFetch } from "@/lib/api";
 import { cn, formatCOP } from "@/lib/utils";
@@ -46,9 +46,7 @@ export function PosVentasPage() {
     null,
   );
   const [searchProd, setSearchProd] = useState("");
-  const [storeTab, setStoreTab] = useState<"all" | "tienda" | "cafeteria">(
-    "all",
-  );
+  const [storeTab, setStoreTab] = useState<"all" | StoreScope>("all");
   const [posCart, setPosCart] = useState<
     Array<{ product: Product; quantity: number }>
   >([]);
@@ -154,14 +152,19 @@ export function PosVentasPage() {
     const q = searchProd.trim().toLowerCase();
     return products.filter((p) => {
       if (storeTab !== "all" && p.store !== storeTab) return false;
-      if (q && !`${p.name} ${p.category}`.toLowerCase().includes(q))
+      if (
+        q &&
+        !`${p.name} ${p.category} ${p.brand ?? ""} ${p.colorCode ?? ""}`
+          .toLowerCase()
+          .includes(q)
+      )
         return false;
       return true;
     });
   }, [products, storeTab, searchProd]);
 
   const addPosItem = (product: Product) => {
-    if (product.stock <= 0) return;
+    if (product.available === false || product.stock <= 0) return;
     setPosCart((prev) => {
       const found = prev.find((i) => i.product.id === product.id);
       if (found) {
@@ -379,37 +382,58 @@ export function PosVentasPage() {
               <select
                 value={storeTab}
                 onChange={(e) =>
-                  setStoreTab(e.target.value as "all" | "tienda" | "cafeteria")
+                  setStoreTab(e.target.value as "all" | StoreScope)
                 }
                 className="h-10 rounded-md border border-input bg-card px-3 text-sm"
               >
                 <option value="all">Todo</option>
                 <option value="tienda">Tienda</option>
+                <option value="pinturas">Pinturas</option>
                 <option value="cafeteria">Cafetería</option>
               </select>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredProducts.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={p.stock <= 0}
-                  onClick={() => addPosItem(p)}
-                  className="flex cursor-pointer flex-col justify-between rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:bg-secondary/40 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <div>
-                    <p className="section-kicker">{p.store}</p>
-                    <p className="mt-1 font-bold text-foreground">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {p.size} · Stock: {p.stock}
+              {filteredProducts.map((p) => {
+                const isUnavailable = p.available === false;
+                const disabled = isUnavailable || p.stock <= 0;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => addPosItem(p)}
+                    className="flex cursor-pointer flex-col justify-between rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:bg-secondary/40 disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="section-kicker">{p.store}</p>
+                        {disabled && (
+                          <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                            {isUnavailable ? "No disponible" : "Agotado"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex items-center gap-2">
+                        {p.colorHex && (
+                          <span
+                            className="h-3.5 w-3.5 shrink-0 rounded-full border border-border"
+                            style={{ backgroundColor: p.colorHex }}
+                          />
+                        )}
+                        <p className="font-bold text-foreground">{p.name}</p>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {p.colorCode ? `${p.colorCode} · ` : ""}
+                        {p.size} · Stock: {p.stock}
+                      </p>
+                    </div>
+                    <p className="mt-3 font-display text-base font-bold text-plum">
+                      {formatCOP(p.price)}
                     </p>
-                  </div>
-                  <p className="mt-3 font-display text-base font-bold text-plum">
-                    {formatCOP(p.price)}
-                  </p>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </section>
         </div>

@@ -65,6 +65,12 @@ export async function superadminRoutes(app: FastifyInstance) {
               data: { deletedAt: null, deletedBy: null },
             });
             break;
+          case "CatalogCategory":
+            await tx.catalogCategory.update({
+              where: { id: record.entityId },
+              data: { deletedAt: null, deletedBy: null },
+            });
+            break;
           case "PromoCode":
             await tx.promoCode.update({
               where: { id: record.entityId },
@@ -115,9 +121,18 @@ export async function superadminRoutes(app: FastifyInstance) {
                 size: before.size as ProductSize,
                 material: String(before.material),
                 finish: String(before.finish),
+                brand: typeof before.brand === "string" ? before.brand : null,
+                colorCode:
+                  typeof before.colorCode === "string" ? before.colorCode : null,
+                colorHex:
+                  typeof before.colorHex === "string" ? before.colorHex : null,
                 description: String(before.description ?? ""),
                 price: Number(before.price),
                 stock: Number(before.stock),
+                available:
+                  typeof before.available === "boolean"
+                    ? before.available
+                    : true,
                 isExclusive: Boolean(before.isExclusive),
                 imageUrl:
                   typeof before.imageUrl === "string" ? before.imageUrl : null,
@@ -244,6 +259,11 @@ export async function superadminRoutes(app: FastifyInstance) {
         switch (record.entityType) {
           case "Product":
             await tx.product.deleteMany({ where: { id: record.entityId } });
+            break;
+          case "CatalogCategory":
+            await tx.catalogCategory.deleteMany({
+              where: { id: record.entityId },
+            });
             break;
           case "PromoCode":
             await tx.promoCode.deleteMany({ where: { id: record.entityId } });

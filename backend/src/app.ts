@@ -8,6 +8,7 @@ import { ensureUploadDirs, getUploadRoot } from "./lib/uploads.js";
 import { adminRoutes } from "./routes/admin.js";
 import { analyticsRoutes } from "./routes/analytics.js";
 import { authRoutes } from "./routes/auth.js";
+import { categoryRoutes } from "./routes/categories.js";
 import { clientPortalRoutes } from "./routes/clientPortal.js";
 import { eventRoutes } from "./routes/events.js";
 import { orderRoutes } from "./routes/orders.js";
@@ -86,6 +87,7 @@ export async function createApp() {
   app.get("/api/health", async () => ({ ok: true, service: "senju-lab-api" }));
 
   await app.register(authRoutes);
+  await app.register(categoryRoutes);
   await app.register(productRoutes);
   await app.register(promoRoutes);
   await app.register(orderRoutes);

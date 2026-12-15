@@ -38,6 +38,9 @@ export function Storefront({ mode, products }: StorefrontProps) {
   const whatsappNumber = cfg?.whatsappNumber || DEFAULT_WHATSAPP_NUMBER;
 
   const [query, setQuery] = useState("");
+  const [storeSubTab, setStoreSubTab] = useState<"all" | "tienda" | "pinturas">(
+    "all",
+  );
   const [category, setCategory] = useState("all");
   const [material, setMaterial] = useState("all");
   const [sizeFilter, setSizeFilter] = useState("all");
@@ -68,9 +71,12 @@ export function Storefront({ mode, products }: StorefrontProps) {
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     return products.filter((item) => {
+      if (isTienda && storeSubTab !== "all" && item.store !== storeSubTab) {
+        return false;
+      }
       if (q) {
         const matchText =
-          `${item.name} ${item.description} ${item.category} ${item.material}`
+          `${item.name} ${item.description} ${item.category} ${item.material} ${item.brand ?? ""} ${item.colorCode ?? ""}`
             .toLowerCase()
             .includes(q);
         if (!matchText) return false;
@@ -78,7 +84,8 @@ export function Storefront({ mode, products }: StorefrontProps) {
       if (category !== "all" && item.category !== category) return false;
       if (material !== "all" && item.material !== material) return false;
       if (sizeFilter !== "all" && item.size !== sizeFilter) return false;
-      if (onlyExisting && item.stock <= 0) return false;
+      if (onlyExisting && (item.available === false || item.stock <= 0))
+        return false;
       if (item.stock < minStock) return false;
       if (isTienda && productType !== "all" && item.type !== productType)
         return false;
@@ -86,6 +93,7 @@ export function Storefront({ mode, products }: StorefrontProps) {
     });
   }, [
     products,
+    storeSubTab,
     query,
     category,
     material,
@@ -209,6 +217,31 @@ export function Storefront({ mode, products }: StorefrontProps) {
 
       <div className="mt-8 grid gap-8 xl:grid-cols-[1fr_340px]">
         <div>
+          {isTienda && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {(
+                [
+                  { id: "all", label: "Todo Tienda" },
+                  { id: "tienda", label: "Miniaturas y 3D" },
+                  { id: "pinturas", label: "Pinturas e Insumos" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStoreSubTab(tab.id)}
+                  className={`cursor-pointer rounded-full border px-4 py-1.5 text-xs font-bold transition-colors ${
+                    storeSubTab === tab.id
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <StoreFilters
             isTienda={isTienda}
             query={query}

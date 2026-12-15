@@ -11,7 +11,7 @@ export interface PromoLike {
 export interface OrderLineInput {
   price: number;
   quantity: number;
-  store: "tienda" | "cafeteria";
+  store: "tienda" | "cafeteria" | "pinturas";
   size: "Pequeña" | "Pequena" | "Mediana" | "Grande";
 }
 
@@ -26,7 +26,7 @@ export function normalizePromoCategory(
 export function validatePromoForScope(
   promo: PromoLike | null | undefined,
   rawCode: string,
-  storeScope: "tienda" | "cafeteria" | "pos",
+  storeScope: "tienda" | "cafeteria" | "pinturas" | "pos",
   todayIso: string,
 ): { ok: true; promo: PromoLike } | { ok: false; message: string } {
   const clean = rawCode.trim().toUpperCase();
@@ -48,7 +48,8 @@ export function validatePromoForScope(
   const normalizedCat = normalizePromoCategory(promo.category);
   if (storeScope !== "pos" && normalizedCat !== "Todo") {
     if (
-      (storeScope === "tienda" && normalizedCat !== "Tienda") ||
+      ((storeScope === "tienda" || storeScope === "pinturas") &&
+        normalizedCat !== "Tienda") ||
       (storeScope === "cafeteria" && normalizedCat !== "Cafetería")
     ) {
       return {

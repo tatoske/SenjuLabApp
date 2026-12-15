@@ -32,6 +32,14 @@ describe("Reglas de fidelización, promociones y caja menor", () => {
     );
     expect(okTienda.ok).toBe(true);
 
+    const okPinturas = validatePromoForScope(
+      promoTienda,
+      "primerapintura",
+      "pinturas",
+      "2026-12-14",
+    );
+    expect(okPinturas.ok).toBe(true);
+
     const wrongScope = validatePromoForScope(
       promoTienda,
       "PRIMERAPINTURA",

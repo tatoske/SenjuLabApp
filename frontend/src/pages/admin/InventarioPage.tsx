@@ -1,51 +1,97 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Minus, Package, Plus, Search, Trash2 } from "lucide-react";
+import {
+  ImagePlus,
+  Minus,
+  Package,
+  Palette,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { Button } from "@/components/ui/Button";
 import type {
   Product,
-  ProductCategory,
   ProductSize,
-  ProductType,
+  StoreScope,
 } from "@/data/catalog";
-import { useProductsQuery } from "@/hooks/useSenjuQueries";
+import {
+  useCategoriesQuery,
+  useProductsQuery,
+} from "@/hooks/useSenjuQueries";
 import { apiFetch } from "@/lib/api";
 import { formatCOP } from "@/lib/utils";
+
+const FALLBACK_CATEGORIES: Record<StoreScope, string[]> = {
+  tienda: ["DND", "Impresión 3D", "Warhammer 40K"],
+  pinturas: [
+    "Pinturas Acrílicas",
+    "Primers y Tintas",
+    "Removedores y Solventes",
+    "Pinceles y Herramientas",
+  ],
+  cafeteria: ["Bebidas calientes", "Bebidas frías", "Comida y snacks"],
+};
 
 export function InventarioPage() {
   const queryClient = useQueryClient();
   const { data: products = [] } = useProductsQuery();
+  const { data: categories = [] } = useCategoriesQuery();
 
-  const [storeFilter, setStoreFilter] = useState<"all" | "tienda" | "cafeteria">(
-    "all",
-  );
+  const [storeFilter, setStoreFilter] = useState<"all" | StoreScope>("all");
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [name, setName] = useState("");
-  const [store, setStore] = useState<"tienda" | "cafeteria">("tienda");
-  const [category, setCategory] = useState<ProductCategory>("DND");
-  const [type, setType] = useState<ProductType>("Miniaturas");
+  const [store, setStore] = useState<StoreScope>("tienda");
+  const [category, setCategory] = useState("DND");
+  const [type, setType] = useState("Miniaturas");
   const [size, setSize] = useState<ProductSize>("Mediana");
   const [material, setMaterial] = useState("Resina");
   const [finish, setFinish] = useState("En gris");
+  const [brand, setBrand] = useState("");
+  const [colorCode, setColorCode] = useState("");
+  const [hasColorSwatch, setHasColorSwatch] = useState(false);
+  const [colorHex, setColorHex] = useState("#1d4ed8");
   const [price, setPrice] = useState(95000);
   const [stock, setStock] = useState(5);
+  const [available, setAvailable] = useState(true);
   const [description, setDescription] = useState("");
   const [isExclusive, setIsExclusive] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
 
+  const [creatingCat, setCreatingCat] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatSupportsColor, setNewCatSupportsColor] = useState(false);
+
   useEffect(() => {
     document.title = "Inventario Total | Empresa Senju Lab";
   }, []);
+
+  const moduleCategories = useMemo(() => {
+    const fromDb = categories.filter((c) => c.store === store);
+    if (fromDb.length > 0) return fromDb;
+    return FALLBACK_CATEGORIES[store].map((catName, idx) => ({
+      id: `fallback-${store}-${idx}`,
+      name: catName,
+      store,
+      supportsColor: store === "pinturas" && catName.includes("Pinturas"),
+    }));
+  }, [categories, store]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (storeFilter !== "all" && p.store !== storeFilter) return false;
-      if (q && !`${p.name} ${p.category} ${p.material}`.toLowerCase().includes(q))
+      if (
+        q &&
+        !`${p.name} ${p.category} ${p.material} ${p.brand ?? ""} ${p.colorCode ?? ""}`
+          .toLowerCase()
+          .includes(q)
+      )
         return false;
       return true;
     });
@@ -54,6 +100,30 @@ export function InventarioPage() {
   const totalUnits = products.reduce((sum, p) => sum + p.stock, 0);
   const lowStockCount = products.filter((p) => p.stock <= 4).length;
   const totalValue = products.reduce((sum, p) => sum + p.price * p.stock, 0);
+
+  const handleStoreChange = (next: StoreScope) => {
+    setStore(next);
+    const nextCats = categories.filter((c) => c.store === next);
+    const defaultCat =
+      nextCats[0]?.name ?? FALLBACK_CATEGORIES[next][0] ?? "General";
+    setCategory(defaultCat);
+    if (next === "cafeteria") {
+      setType("Bebidas");
+      setMaterial("Café / Lácteos");
+      setFinish("Fresco");
+      setHasColorSwatch(false);
+    } else if (next === "pinturas") {
+      setType("Pinturas");
+      setMaterial("Acrílico");
+      setFinish("Mate");
+      setHasColorSwatch(true);
+    } else {
+      setType("Miniaturas");
+      setMaterial("Resina");
+      setFinish("En gris");
+      setHasColorSwatch(false);
+    }
+  };
 
   const resetForm = () => {
     setEditingId(undefined);
@@ -64,8 +134,13 @@ export function InventarioPage() {
     setSize("Mediana");
     setMaterial("Resina");
     setFinish("En gris");
+    setBrand("");
+    setColorCode("");
+    setHasColorSwatch(false);
+    setColorHex("#1d4ed8");
     setPrice(95000);
     setStock(5);
+    setAvailable(true);
     setDescription("");
     setIsExclusive(false);
     setImageUrl(null);
@@ -80,8 +155,13 @@ export function InventarioPage() {
     setSize(p.size);
     setMaterial(p.material);
     setFinish(p.finish);
+    setBrand(p.brand ?? "");
+    setColorCode(p.colorCode ?? "");
+    setHasColorSwatch(Boolean(p.colorHex));
+    setColorHex(p.colorHex ?? "#1d4ed8");
     setPrice(p.price);
     setStock(p.stock);
+    setAvailable(p.available !== false);
     setDescription(p.description);
     setIsExclusive(Boolean(p.isExclusive));
     setImageUrl(p.imageUrl ?? null);
@@ -116,10 +196,14 @@ export function InventarioPage() {
         category,
         type,
         size,
-        material,
-        finish,
+        material: material.trim() || "Estándar",
+        finish: finish.trim() || "Estándar",
+        brand: brand.trim() || null,
+        colorCode: colorCode.trim() || null,
+        colorHex: hasColorSwatch ? colorHex : null,
         price: Number(price) || 0,
         stock: Math.max(0, Number(stock) || 0),
+        available,
         description:
           description.trim() || "Producto registrado desde Inventario.",
         isExclusive,
@@ -137,6 +221,7 @@ export function InventarioPage() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["products"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
       toast.success(
         editingId
           ? `Producto "${name}" actualizado.`
@@ -155,7 +240,63 @@ export function InventarioPage() {
         method: "PATCH",
         body: JSON.stringify({ delta }),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["products"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
+    },
+  });
+
+  const availabilityMutation = useMutation({
+    mutationFn: ({ id, nextAvailable }: { id: string; nextAvailable: boolean }) =>
+      apiFetch(`/api/products/${id}/availability`, {
+        method: "PATCH",
+        body: JSON.stringify({ available: nextAvailable }),
+      }),
+    onSuccess: async (_, vars) => {
+      await queryClient.invalidateQueries({ queryKey: ["products"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
+      toast.success(
+        vars.nextAvailable
+          ? "Producto marcado como Disponible."
+          : "Producto marcado como No disponible.",
+      );
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Error al cambiar estado.");
+    },
+  });
+
+  const createCategoryMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<{ category: { name: string } }>("/api/categories", {
+        method: "POST",
+        body: JSON.stringify({
+          name: newCatName.trim(),
+          store,
+          supportsColor: newCatSupportsColor,
+        }),
+      }),
+    onSuccess: async (res) => {
+      await queryClient.invalidateQueries({ queryKey: ["categories"] });
+      setCategory(res.category.name);
+      if (newCatSupportsColor) setHasColorSwatch(true);
+      setNewCatName("");
+      setCreatingCat(false);
+      toast.success(`Categoría "${res.category.name}" creada.`);
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "No se pudo crear.");
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiFetch(`/api/categories/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["categories"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
+      toast.success("Categoría eliminada.");
+    },
   });
 
   const deleteMutation = useMutation({
@@ -163,6 +304,7 @@ export function InventarioPage() {
       apiFetch(`/api/products/${id}`, { method: "DELETE" }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["products"] });
+      await queryClient.invalidateQueries({ queryKey: ["superadmin", "changes"] });
       toast.success("Producto eliminado.");
     },
   });
@@ -225,12 +367,13 @@ export function InventarioPage() {
               aria-label="Filtrar por módulo"
               value={storeFilter}
               onChange={(e) =>
-                setStoreFilter(e.target.value as "all" | "tienda" | "cafeteria")
+                setStoreFilter(e.target.value as "all" | StoreScope)
               }
               className="h-10 rounded-md border border-input bg-card px-3 text-sm"
             >
-              <option value="all">Todo (Tienda + Cafetería)</option>
+              <option value="all">Todo (Tienda + Pinturas + Cafetería)</option>
               <option value="tienda">Solo Tienda</option>
+              <option value="pinturas">Solo Pinturas e Insumos</option>
               <option value="cafeteria">Solo Cafetería</option>
             </select>
           </div>
@@ -241,23 +384,59 @@ export function InventarioPage() {
                 <tr>
                   <th className="p-3.5">Producto</th>
                   <th className="p-3.5">Módulo</th>
-                  <th className="p-3.5">Tamaño</th>
+                  <th className="p-3.5">Estado</th>
                   <th className="p-3.5">Precio</th>
                   <th className="p-3.5">Stock</th>
                   <th className="p-3.5 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/70">
-                {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-secondary/20">
-                    <td className="p-3.5">
-                      <p className="font-bold text-foreground">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {item.category} · {item.material}
-                      </p>
-                    </td>
-                    <td className="p-3.5 capitalize">{item.store}</td>
-                    <td className="p-3.5">{item.size}</td>
+                {filtered.map((item) => {
+                  const isAvailable = item.available !== false;
+                  return (
+                    <tr key={item.id} className="hover:bg-secondary/20">
+                      <td className="p-3.5">
+                        <div className="flex items-center gap-2.5">
+                          {item.colorHex && (
+                            <span
+                              title={item.colorCode || item.colorHex}
+                              className="h-5 w-5 shrink-0 rounded-full border border-border shadow-xs"
+                              style={{ backgroundColor: item.colorHex }}
+                            />
+                          )}
+                          <div>
+                            <p className="font-bold text-foreground">
+                              {item.name}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.category}
+                              {item.brand ? ` · ${item.brand}` : ""}
+                              {item.colorCode ? ` · Ref. ${item.colorCode}` : ""}
+                              {" · "}
+                              {item.material} ({item.size})
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-3.5 capitalize">{item.store}</td>
+                      <td className="p-3.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            availabilityMutation.mutate({
+                              id: item.id,
+                              nextAvailable: !isAvailable,
+                            })
+                          }
+                          className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                            isAvailable
+                              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "border-destructive/30 bg-destructive/15 text-destructive"
+                          }`}
+                        >
+                          {isAvailable ? "Disponible" : "No disponible"}
+                        </button>
+                      </td>
                     <td className="p-3.5 font-display font-bold">
                       {formatCOP(item.price)}
                     </td>
@@ -316,7 +495,8 @@ export function InventarioPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -381,20 +561,11 @@ export function InventarioPage() {
               </label>
               <select
                 value={store}
-                onChange={(e) => {
-                  const next = e.target.value as "tienda" | "cafeteria";
-                  setStore(next);
-                  if (next === "cafeteria") {
-                    setCategory("Bebidas calientes");
-                    setType("Bebidas");
-                  } else {
-                    setCategory("DND");
-                    setType("Miniaturas");
-                  }
-                }}
+                onChange={(e) => handleStoreChange(e.target.value as StoreScope)}
                 className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
               >
                 <option value="tienda">Tienda</option>
+                <option value="pinturas">Pinturas e Insumos</option>
                 <option value="cafeteria">Cafetería</option>
               </select>
             </div>
@@ -415,43 +586,195 @@ export function InventarioPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-muted-foreground">
-                Categoría
-              </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as ProductCategory)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
-              >
-                <option value="DND">DND</option>
-                <option value="Impresión 3D">Impresión 3D</option>
-                <option value="Warhammer 40K">Warhammer 40K</option>
-                <option value="Bebidas calientes">Bebidas calientes</option>
-                <option value="Bebidas frías">Bebidas frías</option>
-                <option value="Comida y snacks">Comida y snacks</option>
-              </select>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-1">
+                  <label className="block text-xs font-semibold text-muted-foreground">
+                    Categoría
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setCreatingCat((v) => !v)}
+                    className="cursor-pointer text-[11px] font-bold text-plum hover:underline"
+                  >
+                    {creatingCat ? "Cerrar" : "+ Nueva"}
+                  </button>
+                </div>
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    const chosen = e.target.value;
+                    setCategory(chosen);
+                    const meta = moduleCategories.find((c) => c.name === chosen);
+                    if (meta?.supportsColor) setHasColorSwatch(true);
+                  }}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+                >
+                  {moduleCategories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
+                  {!moduleCategories.some((c) => c.name === category) &&
+                    category && <option value={category}>{category}</option>}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">
+                  Tipo
+                </label>
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                  className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
+                >
+                  <option value="Miniaturas">Miniaturas</option>
+                  <option value="Pinturas">Pinturas</option>
+                  <option value="Primers">Primers</option>
+                  <option value="Removedores">Removedores</option>
+                  <option value="Pinceles">Pinceles</option>
+                  <option value="Accesorios">Accesorios</option>
+                  <option value="Bebidas">Bebidas</option>
+                  <option value="Comida">Comida</option>
+                </select>
+              </div>
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-muted-foreground">
-                Tipo
-              </label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as ProductType)}
-                className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-sm"
-              >
-                <option value="Miniaturas">Miniaturas</option>
-                <option value="Pinturas">Pinturas</option>
-                <option value="Pinceles">Pinceles</option>
-                <option value="Accesorios">Accesorios</option>
-                <option value="Bebidas">Bebidas</option>
-                <option value="Comida">Comida</option>
-              </select>
-            </div>
+            {creatingCat && (
+              <div className="space-y-2 rounded-xl border border-plum/30 bg-secondary/45 p-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-foreground">
+                    Nueva categoría en {store}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCreatingCat(false)}
+                    className="cursor-pointer text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="Ej: Removedores, Tintas Wash, Barniz..."
+                  className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-xs"
+                />
+                <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={newCatSupportsColor}
+                    onChange={(e) => setNewCatSupportsColor(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-plum"
+                  />
+                  Usa código y muestra de color
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    !newCatName.trim() || createCategoryMutation.isPending
+                  }
+                  onClick={() => createCategoryMutation.mutate()}
+                  className="w-full"
+                >
+                  Guardar categoría
+                </Button>
+
+                {categories.filter((c) => c.store === store).length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-1">
+                    {categories
+                      .filter((c) => c.store === store)
+                      .map((c) => (
+                        <span
+                          key={c.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold"
+                        >
+                          {c.name}
+                          <button
+                            type="button"
+                            aria-label={`Eliminar categoría ${c.name}`}
+                            onClick={() => deleteCategoryMutation.mutate(c.id)}
+                            className="cursor-pointer text-muted-foreground hover:text-destructive"
+                          >
+                            <X className="h-2.5 w-2.5" />
+                          </button>
+                        </span>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
+
+          {(store === "pinturas" ||
+            type === "Pinturas" ||
+            type === "Primers" ||
+            type === "Removedores") && (
+            <div className="space-y-2.5 rounded-xl border border-border bg-secondary/35 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-plum">
+                <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                Detalles de pintura o insumo
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-muted-foreground">
+                    Marca (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                    placeholder="Citadel, Vallejo..."
+                    className="h-8 w-full rounded-md border border-input bg-card px-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-muted-foreground">
+                    Código / Ref.
+                  </label>
+                  <input
+                    type="text"
+                    value={colorCode}
+                    onChange={(e) => setColorCode(e.target.value)}
+                    placeholder="Ej: VAL-70.950"
+                    className="h-8 w-full rounded-md border border-input bg-card px-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                <input
+                  type="checkbox"
+                  checked={hasColorSwatch}
+                  onChange={(e) => setHasColorSwatch(e.target.checked)}
+                  className="h-4 w-4 accent-plum"
+                />
+                Incluir muestra visual de color
+              </label>
+
+              {hasColorSwatch && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label="Color de la pintura"
+                    value={colorHex}
+                    onChange={(e) => setColorHex(e.target.value)}
+                    className="h-8 w-10 cursor-pointer rounded border border-input bg-card p-0.5"
+                  />
+                  <input
+                    type="text"
+                    value={colorHex}
+                    onChange={(e) => setColorHex(e.target.value)}
+                    className="h-8 flex-1 rounded-md border border-input bg-card px-2 font-mono text-xs"
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
@@ -516,6 +839,16 @@ export function InventarioPage() {
               className="w-full rounded-md border border-input bg-background p-2.5 text-sm"
             />
           </div>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+            <input
+              type="checkbox"
+              checked={available}
+              onChange={(e) => setAvailable(e.target.checked)}
+              className="h-4 w-4 accent-plum"
+            />
+            Disponible para la venta en la página
+          </label>
 
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
             <input

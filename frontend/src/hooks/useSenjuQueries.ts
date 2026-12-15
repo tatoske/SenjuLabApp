@@ -7,7 +7,11 @@ import type {
   PettyCashEntry,
   StaffMember,
 } from "@/data/admin";
-import type { Product, PromoItem } from "@/data/catalog";
+import type {
+  CatalogCategoryItem,
+  Product,
+  PromoItem,
+} from "@/data/catalog";
 import type { LabEvent } from "@/data/events";
 import { apiFetch } from "@/lib/api";
 
@@ -78,6 +82,18 @@ export function useProductsQuery() {
     queryFn: async () => {
       const res = await apiFetch<{ products: Product[] }>("/api/products");
       return res.products;
+    },
+  });
+}
+
+export function useCategoriesQuery() {
+  return useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const res = await apiFetch<{ categories: CatalogCategoryItem[] }>(
+        "/api/categories",
+      );
+      return res.categories;
     },
   });
 }

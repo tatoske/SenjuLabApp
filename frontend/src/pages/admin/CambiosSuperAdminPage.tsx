@@ -19,6 +19,7 @@ import { apiFetch } from "@/lib/api";
 
 const ENTITY_LABELS: Record<string, string> = {
   Product: "Producto",
+  CatalogCategory: "Categoría",
   User: "Usuario",
   StaffProfile: "Trabajador",
   PromoCode: "Código Promo",
@@ -201,6 +202,7 @@ export function CambiosSuperAdminPage() {
         >
           <option value="all">Todos los módulos</option>
           <option value="Product">Productos</option>
+          <option value="CatalogCategory">Categorías</option>
           <option value="User">Usuarios</option>
           <option value="StaffProfile">Trabajadores</option>
           <option value="PromoCode">Códigos Promos</option>

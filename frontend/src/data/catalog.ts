@@ -1,14 +1,10 @@
-export type ProductCategory =
-  | "DND"
-  | "Impresión 3D"
-  | "Warhammer 40K"
-  | "Bebidas calientes"
-  | "Bebidas frías"
-  | "Comida y snacks";
+export type ProductCategory = string;
 
 export type ProductType =
   | "Miniaturas"
   | "Pinturas"
+  | "Removedores"
+  | "Primers"
   | "Pinceles"
   | "Accesorios"
   | "Bebidas"
@@ -16,19 +12,32 @@ export type ProductType =
 
 export type ProductSize = "Pequeña" | "Mediana" | "Grande";
 
+export type StoreScope = "tienda" | "cafeteria" | "pinturas";
+
+export interface CatalogCategoryItem {
+  id: string;
+  name: string;
+  store: StoreScope;
+  supportsColor: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
   category: ProductCategory;
   material: string;
   finish: string;
-  type: ProductType;
+  brand?: string | null;
+  colorCode?: string | null;
+  colorHex?: string | null;
+  type: ProductType | string;
   size: ProductSize;
+  available?: boolean;
   isExclusive?: boolean;
   description: string;
   price: number;
   stock: number;
-  store: "tienda" | "cafeteria";
+  store: StoreScope;
   imageUrl?: string;
 }
 

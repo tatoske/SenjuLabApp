@@ -3,6 +3,7 @@ import { prisma } from "./prisma.js";
 
 export type TrackedEntityType =
   | "Product"
+  | "CatalogCategory"
   | "PromoCode"
   | "Event"
   | "StaffProfile"

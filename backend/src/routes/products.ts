@@ -18,15 +18,23 @@ function toDbSize(size: string): ProductSize {
 
 const productSchema = z.object({
   name: z.string().min(2),
-  store: z.enum(["tienda", "cafeteria"]),
+  store: z.enum(["tienda", "cafeteria", "pinturas"]),
   category: z.string().min(1),
   type: z.string().min(1),
   size: z.string().default("Mediana"),
   material: z.string().min(1),
   finish: z.string().min(1),
+  brand: z.string().trim().nullable().optional(),
+  colorCode: z.string().trim().nullable().optional(),
+  colorHex: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
+    .optional(),
   description: z.string().default(""),
   price: z.number().int().min(0),
   stock: z.number().int().min(0),
+  available: z.boolean().default(true),
   isExclusive: z.boolean().default(false),
   imageUrl: z.string().nullable().optional(),
 });
@@ -87,6 +95,9 @@ export async function productRoutes(app: FastifyInstance) {
     const created = await prisma.product.create({
       data: {
         ...parsed.data,
+        brand: parsed.data.brand || null,
+        colorCode: parsed.data.colorCode || null,
+        colorHex: parsed.data.colorHex || null,
         size: toDbSize(parsed.data.size),
         imageUrl: parsed.data.imageUrl ?? null,
       },
@@ -128,6 +139,9 @@ export async function productRoutes(app: FastifyInstance) {
       where: { id },
       data: {
         ...parsed.data,
+        brand: parsed.data.brand || null,
+        colorCode: parsed.data.colorCode || null,
+        colorHex: parsed.data.colorHex || null,
         size: toDbSize(parsed.data.size),
         imageUrl: parsed.data.imageUrl ?? null,
       },
@@ -196,6 +210,54 @@ export async function productRoutes(app: FastifyInstance) {
         userRole: actor.role,
         activityType: "inventario",
         description: `Ajustó stock de "${updated.name}" (${body.data.delta > 0 ? `+${body.data.delta}` : body.data.delta})`,
+      },
+    });
+
+    return { product: { ...updated, size: toUiSize(updated.size) } };
+  });
+
+  app.patch("/api/products/:id/availability", async (request, reply) => {
+    const actor = await requireRole(request, reply, STAFF_ROLES);
+    if (!actor) return;
+
+    const { id } = request.params as { id: string };
+    const body = z
+      .object({ available: z.boolean().optional() })
+      .safeParse(request.body ?? {});
+    if (!body.success) {
+      return reply.code(400).send({ error: "Estado inválido." });
+    }
+
+    const existing = await prisma.product.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!existing) {
+      return reply.code(404).send({ error: "Producto no encontrado." });
+    }
+
+    const nextAvailable = body.data.available ?? !existing.available;
+    const updated = await prisma.product.update({
+      where: { id },
+      data: { available: nextAvailable },
+    });
+
+    await recordChange({
+      entityType: "Product",
+      entityId: updated.id,
+      entityLabel: `${updated.name} (Disponibilidad)`,
+      action: "UPDATE",
+      beforeData: sanitizeSnapshot(existing),
+      afterData: sanitizeSnapshot(updated),
+      actor,
+    });
+
+    await prisma.activityLog.create({
+      data: {
+        userId: actor.id,
+        userName: actor.name,
+        userRole: actor.role,
+        activityType: "inventario",
+        description: `Marcó "${updated.name}" como ${nextAvailable ? "Disponible" : "No disponible"}`,
       },
     });
 
