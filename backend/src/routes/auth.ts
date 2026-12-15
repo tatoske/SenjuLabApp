@@ -34,7 +34,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/api/auth/me", async (request, reply) => {
     const user = await optionalAuth(request);
     if (!user && request.cookies?.[AUTH_COOKIE]) {
-      reply.clearCookie(AUTH_COOKIE, { path: "/" });
+      reply.clearCookie(AUTH_COOKIE, SESSION_COOKIE_OPTIONS);
     }
     return {
       user,
@@ -185,7 +185,7 @@ export async function authRoutes(app: FastifyInstance) {
         },
       });
     }
-    reply.clearCookie(AUTH_COOKIE, { path: "/" });
+    reply.clearCookie(AUTH_COOKIE, SESSION_COOKIE_OPTIONS);
     return { ok: true };
   });
 

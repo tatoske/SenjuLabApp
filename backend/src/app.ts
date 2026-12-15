@@ -1,0 +1,98 @@
+import Fastify from "fastify";
+import cookie from "@fastify/cookie";
+import cors from "@fastify/cors";
+import jwt from "@fastify/jwt";
+import multipart from "@fastify/multipart";
+import fastifyStatic from "@fastify/static";
+import { ensureUploadDirs, getUploadRoot } from "./lib/uploads.js";
+import { adminRoutes } from "./routes/admin.js";
+import { analyticsRoutes } from "./routes/analytics.js";
+import { authRoutes } from "./routes/auth.js";
+import { clientPortalRoutes } from "./routes/clientPortal.js";
+import { eventRoutes } from "./routes/events.js";
+import { orderRoutes } from "./routes/orders.js";
+import { posRoutes } from "./routes/pos.js";
+import { productRoutes } from "./routes/products.js";
+import { promoRoutes } from "./routes/promos.js";
+
+export async function createApp() {
+  await ensureUploadDirs();
+
+  const app = Fastify({ logger: true });
+
+  const configuredOrigins = (
+    process.env.CORS_ORIGIN || "http://localhost:5173,http://localhost:8080"
+  )
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  if (process.env.VERCEL_URL) {
+    configuredOrigins.push(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    configuredOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+
+  await app.register(cors, {
+    origin: configuredOrigins,
+    credentials: true,
+  });
+
+  await app.register(cookie);
+  await app.register(jwt, {
+    secret: process.env.JWT_SECRET || "senjulab_dev_secret_key",
+  });
+  await app.register(multipart, {
+    limits: {
+      fileSize: 25 * 1024 * 1024,
+    },
+  });
+
+  if (!process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
+    await app.register(fastifyStatic, {
+      root: getUploadRoot(),
+      prefix: "/uploads/",
+      decorateReply: false,
+    });
+  }
+
+  app.setErrorHandler((error, _request, reply) => {
+    const errObj = error as {
+      code?: string;
+      statusCode?: number;
+      message?: string;
+    };
+    if (errObj.code === "P2002") {
+      return reply
+        .code(409)
+        .send({ error: "Ya existe un registro con ese identificador o correo." });
+    }
+    if (errObj.code === "P2025") {
+      return reply.code(404).send({ error: "Registro no encontrado." });
+    }
+    if (errObj.code === "P2003") {
+      return reply
+        .code(400)
+        .send({ error: "Referencia inválida o asociada a otros registros." });
+    }
+    app.log.error(error);
+    return reply
+      .code(errObj.statusCode || 500)
+      .send({ error: errObj.message || "Error interno del servidor." });
+  });
+
+  app.get("/api/health", async () => ({ ok: true, service: "senju-lab-api" }));
+
+  await app.register(authRoutes);
+  await app.register(productRoutes);
+  await app.register(promoRoutes);
+  await app.register(orderRoutes);
+  await app.register(posRoutes);
+  await app.register(eventRoutes);
+  await app.register(clientPortalRoutes);
+  await app.register(adminRoutes);
+  await app.register(analyticsRoutes);
+
+  return app;
+}

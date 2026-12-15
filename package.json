@@ -1,7 +1,9 @@
 {
   "name": "senjulabapp",
   "private": true,
+  "type": "module",
   "scripts": {
+    "vercel-build": "node scripts/build-vercel.mjs",
     "db:up": "docker compose up -d db",
     "db:init": "npm --prefix backend run prisma:push && npm --prefix backend exec -- tsx --env-file=.env prisma/seed.ts",
     "docker:up": "docker compose up --build -d",
