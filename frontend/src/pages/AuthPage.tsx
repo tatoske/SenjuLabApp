@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { LoginSuccessOverlay } from "@/components/feedback/SuccessCelebration";
 import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuth, type AuthUser } from "@/context/AuthContext";
 
 type AuthMode = "login" | "signup" | "forgot";
@@ -129,16 +130,13 @@ export function AuthPage() {
         <div className="animate-fade-up relative">
           <Link
             to="/"
-            className="inline-flex items-center gap-3 self-start rounded-xl bg-card px-3 py-2 text-foreground shadow-sm transition-transform duration-200 hover:scale-[1.02]"
+            className="inline-flex items-center self-start rounded-xl bg-white/95 px-3.5 py-2 shadow-sm transition-transform duration-200 hover:scale-[1.02]"
           >
             <img
-              src="/images/senju-lab-logo.jpeg"
-              alt="Logo de Senju Lab"
-              className="h-11 w-11 rounded-full border border-border bg-card object-cover"
+              src="/images/senju-logo-horizontal.png"
+              alt="Senju Laboratorio Creativo"
+              className="h-10 w-auto object-contain"
             />
-            <span className="font-display text-base font-bold tracking-[0.08em] text-foreground">
-              SENJU <span className="text-plum">LAB</span>
-            </span>
           </Link>
         </div>
 
@@ -182,25 +180,37 @@ export function AuthPage() {
           key={mode}
           className="animate-fade-up mx-auto w-full max-w-md"
         >
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Volver al inicio
-          </Link>
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Volver al inicio
+            </Link>
+            <ThemeToggle />
+          </div>
 
-          <div className="mt-8">
-            <p className="section-kicker">
-              {mode === "login" && "QUÉ BUENO VERTE"}
-              {mode === "signup" && "BIENVENIDO AL CLUB"}
-              {mode === "forgot" && "RECUPERA TU ACCESO"}
-            </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-              {mode === "login" && "Entra a Senju Lab"}
-              {mode === "signup" && "Crea tu cuenta"}
-              {mode === "forgot" && "Recuperar contraseña"}
-            </h2>
+          <div className="mt-6 flex items-center gap-4">
+            <div className="inline-flex shrink-0 overflow-hidden rounded-2xl border border-border bg-white p-1.5 shadow-sm">
+              <img
+                src="/images/senju-logo-vertical.jpg"
+                alt="Logo Senju Laboratorio Creativo"
+                className="h-20 w-auto object-contain"
+              />
+            </div>
+            <div>
+              <p className="section-kicker">
+                {mode === "login" && "QUÉ BUENO VERTE"}
+                {mode === "signup" && "BIENVENIDO AL CLUB"}
+                {mode === "forgot" && "RECUPERA TU ACCESO"}
+              </p>
+              <h2 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+                {mode === "login" && "Entra a Senju Lab"}
+                {mode === "signup" && "Crea tu cuenta"}
+                {mode === "forgot" && "Recuperar contraseña"}
+              </h2>
+            </div>
           </div>
 
           {idleReason && (

@@ -5,6 +5,7 @@ import { FloatingChat } from "@/components/chat/FloatingChat";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import { AuthPage } from "@/pages/AuthPage";
 import { CafeteriaPage } from "@/pages/CafeteriaPage";
 import { ComprasPage } from "@/pages/ComprasPage";
@@ -39,12 +40,18 @@ const queryClient = new QueryClient({
   },
 });
 
+function ThemeAwareToaster() {
+  const { theme } = useTheme();
+  return <Toaster position="bottom-right" richColors theme={theme} />;
+}
+
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <CartProvider>
-          <BrowserRouter>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <CartProvider>
+            <BrowserRouter>
             <Routes>
               <Route
                 path="/"
@@ -232,11 +239,12 @@ export function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             <FloatingChat />
-            <Toaster position="bottom-right" richColors />
+            <ThemeAwareToaster />
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { buttonVariants } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export function ResetPasswordPage() {
   useEffect(() => {
@@ -10,16 +11,19 @@ export function ResetPasswordPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5 py-12 text-foreground">
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 panel-shadow">
-        <Link to="/" className="inline-flex items-center gap-3">
-          <img
-            src="/images/senju-lab-logo.jpeg"
-            alt="Logo de Senju Lab"
-            className="h-11 w-11 rounded-full border border-border bg-card object-cover"
-          />
-          <span className="font-display text-base font-bold tracking-[0.08em] text-foreground">
-            SENJU <span className="text-plum">LAB</span>
-          </span>
-        </Link>
+        <div className="flex items-center justify-between gap-4">
+          <Link
+            to="/"
+            className="inline-flex items-center rounded-xl bg-white p-1.5 shadow-sm"
+          >
+            <img
+              src="/images/senju-logo-horizontal.png"
+              alt="Senju Laboratorio Creativo"
+              className="h-9 w-auto object-contain"
+            />
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <h1 className="mt-6 text-3xl font-bold tracking-tight">
           Nueva contraseña

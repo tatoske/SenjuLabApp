@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --background: oklch(97.8% 0.009 235);
   --foreground: oklch(20.5% 0.055 264);
   --card: oklch(99.5% 0.003 235);
@@ -34,6 +36,40 @@
   --gradient-brand: linear-gradient(125deg, var(--primary), var(--plum));
   --gradient-cyan: linear-gradient(135deg, var(--cyan), var(--accent));
   --shadow-panel: 0 24px 70px -36px color-mix(in oklab, var(--primary) 34%, transparent);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(14% 0.032 264);
+  --foreground: oklch(95% 0.012 230);
+  --card: oklch(18.5% 0.038 264);
+  --card-foreground: oklch(95% 0.012 230);
+  --popover: oklch(18.5% 0.038 264);
+  --popover-foreground: oklch(95% 0.012 230);
+  --primary: oklch(56% 0.19 266);
+  --primary-foreground: oklch(98% 0.01 220);
+  --secondary: oklch(24% 0.045 262);
+  --secondary-foreground: oklch(91% 0.018 230);
+  --muted: oklch(22% 0.035 260);
+  --muted-foreground: oklch(72% 0.025 245);
+  --accent: oklch(78% 0.14 207);
+  --accent-foreground: oklch(16% 0.05 260);
+  --cyan: oklch(78% 0.14 207);
+  --cyan-foreground: oklch(16% 0.05 260);
+  --plum: oklch(68% 0.19 312);
+  --plum-foreground: oklch(98% 0.01 315);
+  --border: oklch(29% 0.04 260);
+  --input: oklch(32% 0.045 260);
+  --ring: oklch(72% 0.14 211);
+  --destructive: oklch(62% 0.21 25);
+  --destructive-foreground: oklch(98% 0.01 25);
+  --success: oklch(72% 0.14 158);
+  --success-foreground: oklch(16% 0.05 158);
+  --warning: oklch(84% 0.14 85);
+  --warning-foreground: oklch(20% 0.06 70);
+  --sidebar: oklch(11% 0.028 264);
+  --sidebar-foreground: oklch(95% 0.012 220);
+  --shadow-panel: 0 24px 70px -36px oklch(5% 0.02 264 / 0.8);
 }
 
 @theme inline {
@@ -149,6 +185,12 @@
   border: 1px solid color-mix(in oklab, var(--border) 84%, var(--accent) 16%);
   box-shadow:
     inset 0 1px 0 0 color-mix(in oklab, white 75%, transparent),
+    var(--shadow-panel);
+}
+
+.dark .metal-edge {
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, white 12%, transparent),
     var(--shadow-panel);
 }
 

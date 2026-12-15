@@ -7,16 +7,13 @@ export function Footer() {
         <Link
           to="/"
           aria-label="Senju Lab, inicio"
-          className="inline-flex items-center gap-3 self-start rounded-xl bg-card px-3 py-2 text-foreground shadow-sm"
+          className="inline-flex items-center self-start rounded-xl bg-white/95 px-3.5 py-2 shadow-sm"
         >
           <img
-            src="/images/senju-lab-logo.jpeg"
-            alt="Logo de Senju Lab"
-            className="h-11 w-11 rounded-full border border-border bg-card object-cover"
+            src="/images/senju-logo-horizontal.png"
+            alt="Senju Laboratorio Creativo"
+            className="h-9 w-auto object-contain"
           />
-          <span className="font-display text-base font-bold tracking-[0.08em] text-foreground">
-            SENJU <span className="text-plum">LAB</span>
-          </span>
         </Link>
 
         <p className="text-sm text-sidebar-foreground/75">

@@ -4,8 +4,10 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityCalendar } from "@/components/events/ActivityCalendar";
 import { Storefront } from "@/components/store/Storefront";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { STORE_PRODUCTS } from "@/data/catalog";
 import { LAB_EVENTS } from "@/data/events";
 import { formatCOP } from "@/lib/utils";
@@ -70,5 +72,20 @@ describe("Utilidades, Storefront y ActivityCalendar", () => {
     render(<ActivityCalendar events={LAB_EVENTS} />);
     fireEvent.click(screen.getByLabelText("2026-12-18, 1 actividades"));
     expect(screen.getByText("Taller: Tu primera miniatura")).toBeInTheDocument();
+  });
+
+  it("alterna modo claro y oscuro con ThemeToggle", () => {
+    render(
+      <ThemeProvider>
+        <ThemeToggle />
+      </ThemeProvider>,
+    );
+    const btn = screen.getByRole("button", { name: "Cambiar a modo oscuro" });
+    fireEvent.click(btn);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+
+    const lightBtn = screen.getByRole("button", { name: "Cambiar a modo claro" });
+    fireEvent.click(lightBtn);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });

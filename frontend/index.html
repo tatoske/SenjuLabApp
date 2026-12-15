@@ -15,16 +15,26 @@
       content="Tu comunidad para jugar, crear y coleccionar. Cada compra suma un punto."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/images/senju-lab-logo.jpeg" />
+    <meta property="og:image" content="/images/senju-logo-badge.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Senju Lab — Café, impresión 3D y miniaturas" />
     <meta
       name="twitter:description"
       content="Tu comunidad para jugar, crear y coleccionar. Cada compra suma un punto."
     />
-    <meta name="twitter:image" content="/images/senju-lab-logo.jpeg" />
+    <meta name="twitter:image" content="/images/senju-logo-badge.jpg" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preload" as="image" href="/images/senju-lab-logo.jpeg" />
+    <link rel="preload" as="image" href="/images/senju-logo-badge.jpg" />
+    <link rel="preload" as="image" href="/images/senju-logo-horizontal.png" />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem("senju-theme") === "dark") {
+            document.documentElement.classList.add("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
     <link

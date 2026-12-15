@@ -31,9 +31,9 @@ export function LoginSuccessOverlay({
       <div className="animate-scale-in relative flex flex-col items-center text-center">
         <div className="relative flex h-28 w-28 items-center justify-center">
           <span className="animate-ring-burst absolute inset-0 rounded-full border-2 border-accent" />
-          <div className="relative flex h-24 w-24 items-center justify-center rounded-full border-2 border-accent/60 bg-card p-2 shadow-xl">
+          <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-accent/70 bg-primary shadow-xl">
             <img
-              src="/images/senju-lab-logo.jpeg"
+              src="/images/senju-logo-badge.jpg"
               alt="Senju Lab"
               className="h-full w-full rounded-full object-cover"
             />

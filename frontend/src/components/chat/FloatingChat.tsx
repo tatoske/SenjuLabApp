@@ -75,7 +75,7 @@ export function FloatingChat() {
           <div className="hero-surface flex items-center justify-between px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2.5">
               <img
-                src="/images/senju-lab-logo.jpeg"
+                src="/images/senju-logo-badge.jpg"
                 alt="Senju Lab"
                 className="h-8 w-8 rounded-full border border-accent/40 object-cover"
               />

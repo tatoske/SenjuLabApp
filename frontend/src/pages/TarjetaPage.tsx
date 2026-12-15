@@ -98,9 +98,16 @@ export function TarjetaPage() {
         />
         <div className="relative flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div>
-            <span className="inline-block rounded-full border border-accent/40 bg-primary-foreground/10 px-3 py-1 font-display text-xs font-bold tracking-[0.16em] text-accent">
-              {user.memberCode}
-            </span>
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/senju-logo-badge.jpg"
+                alt="Emblema Senju Lab"
+                className="h-10 w-10 rounded-full border border-accent/45 object-cover shadow-sm"
+              />
+              <span className="inline-block rounded-full border border-accent/40 bg-primary-foreground/10 px-3 py-1 font-display text-xs font-bold tracking-[0.16em] text-accent">
+                {user.memberCode}
+              </span>
+            </div>
             <h2 className="mt-3 text-3xl font-bold">{user.name}</h2>
             <p className="mt-1 text-sm text-primary-foreground/75">
               Puntos actuales:{" "}

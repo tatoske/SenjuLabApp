@@ -125,11 +125,11 @@ export function HomePage() {
               className="animate-orb-float absolute -inset-6 rounded-full bg-accent/15 blur-3xl"
               aria-hidden="true"
             />
-            <div className="metal-edge relative aspect-square overflow-hidden rounded-3xl bg-card p-5 panel-shadow">
+            <div className="metal-edge relative aspect-square overflow-hidden rounded-3xl bg-primary panel-shadow">
               <img
-                src="/images/senju-lab-logo.jpeg"
+                src="/images/senju-logo-badge.jpg"
                 alt="Emblema samurái de Senju Lab"
-                className="h-full w-full object-contain transition-transform duration-500 hover:scale-[1.03]"
+                className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
               />
             </div>
 

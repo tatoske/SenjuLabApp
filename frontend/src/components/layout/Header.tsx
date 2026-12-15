@@ -7,6 +7,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -35,16 +36,13 @@ export function Header() {
         <Link
           to="/"
           aria-label="Senju Lab, inicio"
-          className="inline-flex items-center gap-3"
+          className="inline-flex items-center rounded-xl px-1.5 py-1 transition-colors dark:bg-white/95 dark:px-2.5 dark:shadow-sm"
         >
           <img
-            src="/images/senju-lab-logo.jpeg"
-            alt="Logo de Senju Lab"
-            className="h-11 w-11 rounded-full border border-border bg-card object-cover"
+            src="/images/senju-logo-horizontal.png"
+            alt="Senju Laboratorio Creativo"
+            className="h-9 w-auto object-contain sm:h-11"
           />
-          <span className="font-display text-base font-bold tracking-[0.08em] text-foreground sm:text-lg">
-            SENJU <span className="text-plum">LAB</span>
-          </span>
         </Link>
 
         <nav
@@ -71,6 +69,8 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
+
           {isStaff && (
             <Link
               to="/ventas"
