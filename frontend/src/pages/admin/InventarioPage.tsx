@@ -348,7 +348,7 @@ export function InventarioPage() {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_340px]">
-        <section className="space-y-4">
+        <section className="min-w-0 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search
@@ -378,7 +378,125 @@ export function InventarioPage() {
             </select>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-border bg-card panel-shadow">
+          <div className="grid gap-3 md:hidden">
+            {filtered.map((item) => {
+              const isAvailable = item.available !== false;
+              return (
+                <article
+                  key={item.id}
+                  className="rounded-2xl border border-border bg-card p-4 panel-shadow"
+                >
+                  <div className="flex items-start gap-3">
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/40">
+                        {item.colorHex ? (
+                          <span
+                            className="h-6 w-6 rounded-full border border-border"
+                            style={{ backgroundColor: item.colorHex }}
+                          />
+                        ) : (
+                          <Package className="h-5 w-5 text-muted-foreground" />
+                        )}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-foreground">
+                            {item.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {item.category}
+                            {item.brand ? ` · ${item.brand}` : ""}
+                            {item.colorCode ? ` · Ref. ${item.colorCode}` : ""}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            availabilityMutation.mutate({
+                              id: item.id,
+                              nextAvailable: !isAvailable,
+                            })
+                          }
+                          className={`shrink-0 cursor-pointer rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
+                            isAvailable
+                              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                              : "border-destructive/30 bg-destructive/15 text-destructive"
+                          }`}
+                        >
+                          {isAvailable ? "Disponible" : "No disponible"}
+                        </button>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+                        <span className="font-display text-sm font-bold">
+                          {formatCOP(item.price)}
+                        </span>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label={`Restar stock ${item.name}`}
+                            onClick={() =>
+                              stockMutation.mutate({ id: item.id, delta: -1 })
+                            }
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span
+                            className={`w-7 text-center text-sm font-bold ${
+                              item.stock <= 4 ? "text-destructive" : ""
+                            }`}
+                          >
+                            {item.stock}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label={`Sumar stock ${item.name}`}
+                            onClick={() =>
+                              stockMutation.mutate({ id: item.id, delta: 1 })
+                            }
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                        <div className="inline-flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => loadForEdit(item)}
+                            className="cursor-pointer text-xs font-bold text-plum hover:underline"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Eliminar ${item.name}`}
+                            onClick={() => deleteMutation.mutate(item.id)}
+                            className="cursor-pointer text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto rounded-2xl border border-border bg-card panel-shadow md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-secondary/40 text-xs uppercase text-muted-foreground">
                 <tr>
@@ -397,6 +515,17 @@ export function InventarioPage() {
                     <tr key={item.id} className="hover:bg-secondary/20">
                       <td className="p-3.5">
                         <div className="flex items-center gap-2.5">
+                          {item.imageUrl ? (
+                            <img
+                              src={item.imageUrl}
+                              alt={item.name}
+                              className="h-10 w-10 shrink-0 rounded-lg border border-border object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-secondary/40">
+                              <Package className="h-4 w-4 text-muted-foreground" />
+                            </div>
+                          )}
                           {item.colorHex && (
                             <span
                               title={item.colorCode || item.colorHex}
