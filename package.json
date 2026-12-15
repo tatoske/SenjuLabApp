@@ -5,7 +5,7 @@
   "scripts": {
     "vercel-build": "node scripts/build-vercel.mjs",
     "db:up": "docker compose up -d db",
-    "db:init": "npm --prefix backend run prisma:push && npm --prefix backend exec -- tsx --env-file=.env prisma/seed.ts",
+    "db:init": "npm --prefix backend run prisma:push && npm --prefix backend run prisma:seed",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
@@ -14,5 +14,9 @@
     "test:api": "npm --prefix backend test",
     "test:web": "npm --prefix frontend test",
     "test": "npm --prefix backend test && npm --prefix frontend test"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.22",
+    "@neon/env": "^2.1.25"
   }
 }

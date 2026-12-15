@@ -1,18 +1,18 @@
 import { execSync } from "node:child_process";
 
-function run(cmd) {
-  console.log(`> ${cmd}`);
-  execSync(cmd, { stdio: "inherit" });
+function run(cmd, cwd = process.cwd()) {
+  console.log(`> ${cmd} (${cwd})`);
+  execSync(cmd, { cwd, stdio: "inherit" });
 }
 
-run("npm --prefix backend run prisma:generate");
+run("npx prisma generate", "backend");
 
 if (process.env.DATABASE_URL) {
-  run("npm --prefix backend exec -- prisma db push --skip-generate");
-  run("npm --prefix backend exec -- tsx prisma/seed.ts");
+  run("npx prisma db push --skip-generate", "backend");
+  run("npx tsx prisma/seed.ts", "backend");
 } else {
   console.log("DATABASE_URL no definida en build; se omite prisma db push / seed.");
 }
 
-run("npm --prefix backend run build");
-run("npm --prefix frontend run build");
+run("npm run build", "backend");
+run("npm run build", "frontend");
