@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  cliente
+  trabajador
+  admin
+}
+
+enum UserStatus {
+  activo
+  suspendido
+}
+
+enum StoreScope {
+  tienda
+  cafeteria
+}
+
+enum ProductSize {
+  Pequena
+  Mediana
+  Grande
+}
+
+enum PromoScope {
+  Tienda
+  Cafeteria
+  Todo
+}
+
+enum OrderChannel {
+  online
+  pos
+}
+
+enum OrderType {
+  compra
+  reserva
+}
+
+enum RewardType {
+  NONE
+  FREE_MINI_06
+  HALF_OFF_11
+}
+
+enum PettyCashType {
+  ingreso
+  egreso
+}
+
+model User {
+  id           String          @id @default(cuid())
+  name         String
+  email        String          @unique
+  passwordHash String
+  role         UserRole        @default(cliente)
+  memberCode   String          @unique
+  points       Int             @default(0)
+  birthday     String?
+  phone        String?
+  favoriteGame String?         @default("DND")
+  status         UserStatus      @default(activo)
+  lastLogin      DateTime        @default(now())
+  lastActivityAt DateTime        @default(now())
+  createdAt      DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  orders       Order[]         @relation("CustomerOrders")
+  posSales     Order[]         @relation("StaffOrders")
+  reservations Reservation[]
+  printOrders  PrintOrder[]
+  paints       CustomerPaint[]
+  reminders    EventReminder[]
+  logs         ActivityLog[]
+}
+
+model StaffProfile {
+  id                String   @id @default(cuid())
+  name              String
+  roleTitle         String
+  shift             String
+  workDays          String
+  salaryCOP         Int
+  commissionPercent Int      @default(0)
+  phone             String?
+  email             String   @unique
+  pinHash           String
+  authEnabled       Boolean  @default(true)
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  name        String
+  store       StoreScope
+  category    String
+  type        String
+  size        ProductSize @default(Mediana)
+  material    String
+  finish      String
+  description String
+  price       Int
+  stock       Int         @default(0)
+  isExclusive Boolean     @default(false)
+  imageUrl    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+}
+
+model PromoCode {
+  id              String     @id @default(cuid())
+  code            String     @unique
+  discountPercent Int
+  title           String
+  description     String
+  category        PromoScope @default(Todo)
+  startDate       String
+  validUntil      String
+  active          Boolean    @default(true)
+  usageCount      Int        @default(0)
+  createdAt       DateTime   @default(now())
+}
+
+model Order {
+  id             String          @id @default(cuid())
+  orderNumber    String          @unique
+  userId         String
+  staffId        String?
+  channel        OrderChannel    @default(online)
+  orderType      OrderType       @default(compra)
+  paymentMethod  String          @default("efectivo")
+  promoCode      String?
+  rewardApplied  RewardType      @default(NONE)
+  discountAmount Int             @default(0)
+  total          Int
+  status         String
+  notes          String?
+  createdAt      DateTime        @default(now())
+  user           User            @relation("CustomerOrders", fields: [userId], references: [id])
+  staff          User?           @relation("StaffOrders", fields: [staffId], references: [id])
+  items          OrderItem[]
+  pettyCashEntry PettyCashEntry?
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  productId String?
+  name      String
+  quantity  Int
+  unitPrice Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model Reservation {
+  id              String   @id @default(cuid())
+  userId          String
+  gameType        String
+  date            String
+  timeSlot        String
+  players         Int      @default(4)
+  notes           String?
+  sentViaWhatsApp Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id])
+}
+
+model PrintOrder {
+  id               String   @id @default(cuid())
+  userId           String
+  projectName      String
+  material         String
+  scale            String
+  fileLink         String?
+  uploadedFileUrl  String?
+  uploadedFileName String?
+  notes            String?
+  status           String   @default("Recibido")
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id])
+}
+
+model Event {
+  id          String          @id @default(cuid())
+  category    String
+  title       String
+  description String
+  date        String
+  startTime   String
+  endTime     String
+  location    String          @default("Senju Lab")
+  capacity    Int             @default(10)
+  videoUrl    String?
+  createdAt   DateTime        @default(now())
+  reminders   EventReminder[]
+}
+
+model EventReminder {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model CustomerPaint {
+  id       String @id @default(cuid())
+  userId   String
+  brand    String
+  name     String
+  finish   String
+  colorHex String
+  status   String @default("En mi mesa")
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PettyCashEntry {
+  id          String        @id @default(cuid())
+  type        PettyCashType
+  concept     String
+  category    String
+  amount      Int
+  responsible String
+  orderId     String?       @unique
+  order       Order?        @relation(fields: [orderId], references: [id])
+  createdAt   DateTime      @default(now())
+}
+
+model ActivityLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  userName     String
+  userRole     UserRole
+  activityType String
+  description  String
+  createdAt    DateTime @default(now())
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model StoreConfig {
+  id             String @id @default("default")
+  whatsappNumber String @default("573001234567")
+}

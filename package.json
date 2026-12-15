@@ -1,0 +1,16 @@
+{
+  "name": "senjulabapp",
+  "private": true,
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:init": "npm --prefix backend run prisma:push && npm --prefix backend exec -- tsx --env-file=.env prisma/seed.ts",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "dev:api": "node --env-file=backend/.env backend/dist/server.js",
+    "dev:web": "npm --prefix frontend run dev",
+    "test:api": "npm --prefix backend test",
+    "test:web": "npm --prefix frontend test",
+    "test": "npm --prefix backend test && npm --prefix frontend test"
+  }
+}
