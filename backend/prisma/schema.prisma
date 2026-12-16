@@ -164,6 +164,8 @@ model PromoCode {
   startDate       String
   validUntil      String
   active          Boolean    @default(true)
+  isPublic        Boolean    @default(false)
+  maxUses         Int?
   usageCount      Int        @default(0)
   deletedAt       DateTime?
   deletedBy       String?
@@ -177,8 +179,11 @@ model Order {
   staffId        String?
   channel        OrderChannel    @default(online)
   orderType      OrderType       @default(compra)
-  paymentMethod  String          @default("efectivo")
-  promoCode      String?
+  paymentMethod   String          @default("efectivo")
+  deliveryMethod  String          @default("tienda")
+  shippingAddress String?
+  receiptUrl      String?
+  promoCode       String?
   rewardApplied  RewardType      @default(NONE)
   discountAmount Int             @default(0)
   total          Int
@@ -314,4 +319,20 @@ model ChangeRecord {
   resolvedAt     DateTime?
   resolvedByName String?
   createdAt      DateTime     @default(now())
+}
+
+model PaymentConfig {
+  id        String   @id @default("default")
+  qrUrl     String?
+  keyLabel  String?
+  keyValue  String?
+  updatedAt DateTime @updatedAt
+}
+
+model ProductRecipeItem {
+  id                  String   @id @default(cuid())
+  parentProductId     String
+  ingredientProductId String
+  quantityRequired    Int      @default(1)
+  createdAt           DateTime @default(now())
 }

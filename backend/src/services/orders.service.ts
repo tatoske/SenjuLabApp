@@ -74,6 +74,9 @@ export async function processCheckout(actor: OrderActor, data: CheckoutInput) {
       if (!check.ok) {
         throw new Error(check.message);
       }
+      if (promo && promo.maxUses != null && promo.usageCount >= promo.maxUses) {
+        throw new Error(`El código "${cleanCode}" alcanzó su límite máximo de usos.`);
+      }
       appliedPromoCode = check.promo.code;
       promoDiscountPercent = check.promo.discountPercent;
       await tx.promoCode.update({
@@ -130,7 +133,8 @@ export async function processCheckout(actor: OrderActor, data: CheckoutInput) {
     });
 
     let updatedPoints = actor.points;
-    if (data.orderType === "compra") {
+    const hasMiniature = lines.some(({ prod }) => prod.store === "tienda");
+    if (data.orderType === "compra" && hasMiniature) {
       const updatedUser = await tx.user.update({
         where: { id: actor.id },
         data: { points: { increment: 1 } },
