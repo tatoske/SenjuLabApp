@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { buttonVariants } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useMyOrdersQuery } from "@/hooks/useSenjuQueries";
 import { formatCOP } from "@/lib/utils";
@@ -102,7 +103,7 @@ export function ComprasPage() {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Buscar por # de orden..."
-          className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
+          className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm sm:w-auto"
         />
       </div>
 
@@ -134,9 +135,7 @@ export function ComprasPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="inline-block rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                    {order.status}
-                  </span>
+                  <StatusBadge status={order.status} />
                   <p className="mt-1 font-display text-xl font-bold">
                     {formatCOP(order.total)}
                   </p>
