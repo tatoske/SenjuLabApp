@@ -1,12 +1,15 @@
 import { createWriteStream } from "node:fs";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { MultipartFile } from "@fastify/multipart";
 import { put } from "@vercel/blob";
 
 export function getUploadRoot(): string {
-  return process.env.UPLOAD_DIR || path.resolve(process.cwd(), "uploads");
+  if (process.env.UPLOAD_DIR) return process.env.UPLOAD_DIR;
+  if (process.env.VERCEL) return path.join(os.tmpdir(), "senjulab-uploads");
+  return path.resolve(process.cwd(), "uploads");
 }
 
 export async function ensureUploadDirs() {

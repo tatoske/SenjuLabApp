@@ -13,6 +13,8 @@ export function ComprasPage() {
   const { data: myOrders = [], refetch } = useMyOrdersQuery(Boolean(user) && !isStaff);
   const [adminOrders, setAdminOrders] = useState<typeof myOrders>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("Todos");
+  const [searchTerm, setSearchTerm] = useState<string>("");
 
   useEffect(() => {
     if (!isStaff) return;
@@ -22,7 +24,16 @@ export function ComprasPage() {
       .catch(() => setAdminOrders([]));
   }, [isStaff]);
 
-  const orders = isStaff ? adminOrders : myOrders;
+  const orders = (isStaff ? adminOrders : myOrders).filter((o) => {
+    const matchesStatus =
+      statusFilter === "Todos" ||
+      (statusFilter === "Pendiente"
+        ? o.status.toLowerCase().includes("pendiente")
+        : o.status === statusFilter);
+    const q = searchTerm.trim().toLowerCase();
+    const matchesSearch = !q || o.orderNumber.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
 
   async function refreshOrders() {
     if (isStaff) {
@@ -68,6 +79,31 @@ export function ComprasPage() {
         <Link to="/tienda" className={buttonVariants({ variant: "outline" })}>
           Ir a la tienda
         </Link>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {["Todos", "Pagado", "Pendiente", "Anulado"].map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={buttonVariants({
+                variant: statusFilter === st ? "default" : "outline",
+                size: "sm",
+              })}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Buscar por # de orden..."
+          className="h-9 rounded-lg border border-border bg-background px-3 text-sm"
+        />
       </div>
 
       {orders.length === 0 ? (
