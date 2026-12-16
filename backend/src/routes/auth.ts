@@ -10,6 +10,7 @@ import {
   requireAuth,
 } from "../lib/auth.js";
 import { prisma } from "../lib/prisma.js";
+import { generateTwoFactorCode, verifyTwoFactorCode } from "../services/twoFactor.service.js";
 
 const registerSchema = z.object({
   name: z.string().min(2),
@@ -31,6 +32,24 @@ const profileSchema = z.object({
 });
 
 export async function authRoutes(app: FastifyInstance) {
+  app.post("/api/auth/2fa/send", async (request, reply) => {
+    const actor = await requireAuth(request, reply);
+    if (!actor) return;
+    const code = generateTwoFactorCode(actor.id);
+    request.log.info({ userId: actor.id, code }, "2FA OTP generado");
+    return { ok: true, expiresInSeconds: 300 };
+  });
+
+  app.post("/api/auth/2fa/verify", async (request, reply) => {
+    const actor = await requireAuth(request, reply);
+    if (!actor) return;
+    const body = (request.body as { code?: string } | undefined) ?? {};
+    if (!body.code || !verifyTwoFactorCode(actor.id, body.code)) {
+      return reply.code(400).send({ error: "Código 2FA inválido o expirado." });
+    }
+    return { verified: true };
+  });
+
   app.get("/api/auth/me", async (request, reply) => {
     const user = await optionalAuth(request);
     if (!user && request.cookies?.[AUTH_COOKIE]) {

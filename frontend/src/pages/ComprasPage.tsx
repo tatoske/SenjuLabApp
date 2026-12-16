@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ShoppingBag } from "lucide-react";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
@@ -9,7 +9,24 @@ import { formatCOP } from "@/lib/utils";
 
 export function ComprasPage() {
   const { user } = useAuth();
-  const { data: orders = [] } = useMyOrdersQuery(Boolean(user));
+  const { data: orders = [], refetch } = useMyOrdersQuery(Boolean(user));
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function handleToggleVoid(orderId: string, isVoided: boolean) {
+    setBusyId(orderId);
+    try {
+      const endpoint = isVoided ? "revert-void" : "void";
+      const res = await fetch(`/api/orders/${orderId}/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({}),
+      });
+      if (res.ok) await refetch();
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     document.title = "Mis compras | Senju Lab";
@@ -88,6 +105,24 @@ export function ComprasPage() {
                   (-{formatCOP(order.discountAmount)})
                 </p>
               )}
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  type="button"
+                  disabled={busyId === order.id}
+                  onClick={() => handleToggleVoid(order.id, order.status === "Anulado")}
+                  className={buttonVariants({
+                    variant: order.status === "Anulado" ? "outline" : "destructive",
+                    size: "sm",
+                  })}
+                >
+                  {busyId === order.id
+                    ? "Procesando..."
+                    : order.status === "Anulado"
+                      ? "Revertir anulación"
+                      : "Anular compra"}
+                </button>
+              </div>
             </article>
           ))}
         </div>
