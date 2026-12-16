@@ -79,7 +79,7 @@ export function TarjetaPage() {
   if (!isLoading && !user) return <Navigate to="/auth" replace />;
   if (!user) return null;
 
-  const stamps = Array.from({ length: 11 }, (_, idx) => idx + 1);
+  const stamps = Array.from({ length: 12 }, (_, idx) => idx + 1);
 
   return (
     <WorkspaceShell area="cliente">
@@ -115,7 +115,7 @@ export function TarjetaPage() {
             </p>
             <p className="mt-4 max-w-md text-xs leading-5 text-primary-foreground/70">
               1 compra = 1 punto. Al llegar a 6 puntos obtienes una miniatura
-              gratis; al llegar a 11, un 50% de descuento en miniaturas grandes.
+              gratis; al llegar a 12, un 50% de descuento en miniaturas grandes.
             </p>
           </div>
 
@@ -124,12 +124,12 @@ export function TarjetaPage() {
       </div>
 
       <section className="mt-6 rounded-2xl border border-border bg-card p-6 panel-shadow">
-        <h2 className="text-xl font-bold">Progreso de sellos (1 a 11)</h2>
-        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-11">
+        <h2 className="text-xl font-bold">Progreso de sellos (1 a 12)</h2>
+        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-6 lg:grid-cols-12">
           {stamps.map((step) => {
             const achieved = user.points >= step;
             const isGift = step === 6;
-            const isHalf = step === 11;
+            const isHalf = step === 12;
 
             return (
               <div

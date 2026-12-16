@@ -64,7 +64,7 @@ export function validatePromoForScope(
 export function getRewardEligibility(points: number) {
   return {
     eligibleFreeMini06: points >= 6,
-    eligibleHalfOff11: points >= 11,
+    eligibleHalfOff11: points >= 12,
   };
 }
 

@@ -39,7 +39,7 @@ export function DashboardPage() {
 
   const remindersCount = events.filter((e) => e.hasReminder).length;
   const progressToFreeMini = Math.min(user.points, 6);
-  const progressToHalfOff = Math.min(user.points, 11);
+  const progressToHalfOff = Math.min(user.points, 12);
 
   return (
     <WorkspaceShell area="cliente">
@@ -112,16 +112,16 @@ export function DashboardPage() {
           <div className="rounded-2xl bg-plum p-5 text-plum-foreground panel-shadow">
             <Swords className="h-6 w-6 text-accent" aria-hidden="true" />
             <p className="mt-3 font-display text-xs font-bold uppercase tracking-[0.18em] text-accent">
-              META 11
+              META 12
             </p>
             <h2 className="mt-1 text-lg font-bold">50% de descuento</h2>
             <p className="mt-1 text-xs text-plum-foreground/75">
-              {progressToHalfOff} / 11 compras
+              {progressToHalfOff} / 12 compras
             </p>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-plum-foreground/20">
               <div
                 className="h-full bg-accent transition-all"
-                style={{ width: `${(progressToHalfOff / 11) * 100}%` }}
+                style={{ width: `${(progressToHalfOff / 12) * 100}%` }}
               />
             </div>
           </div>

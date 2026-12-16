@@ -88,9 +88,9 @@ export async function posRoutes(app: FastifyInstance) {
         if (reward === "FREE_MINI_06" && customer.points < 6) {
           throw new Error("El cliente aún no alcanza 6 puntos para Premio 06.");
         }
-        if (reward === "HALF_OFF_11" && customer.points < 11) {
+        if (reward === "HALF_OFF_11" && customer.points < 12) {
           throw new Error(
-            "El cliente aún no alcanza 11 puntos para Premio 11 (-50%).",
+            "El cliente aún no alcanza 12 puntos para Premio 12 (-50%).",
           );
         }
 
@@ -189,7 +189,7 @@ export async function posRoutes(app: FastifyInstance) {
 
         // Award +1 point (and deduct redeemed reward points if redeemed)
         const pointsDelta =
-          reward === "FREE_MINI_06" ? -5 : reward === "HALF_OFF_11" ? -10 : 1;
+          reward === "FREE_MINI_06" ? -5 : reward === "HALF_OFF_11" ? -11 : 1;
         const updatedCustomer = await tx.user.update({
           where: { id: customer.id },
           data: {

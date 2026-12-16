@@ -181,11 +181,11 @@ export function HomePage() {
               aria-hidden="true"
               className="pointer-events-none absolute -right-2 -top-8 select-none font-display text-[9rem] font-bold leading-none text-plum-foreground/10"
             >
-              11
+              12
             </span>
             <Swords className="h-8 w-8 text-accent" aria-hidden="true" />
             <p className="mt-8 font-display text-xs font-bold uppercase tracking-[0.18em] text-accent">
-              EN TU COMPRA ONCE
+              EN TU COMPRA DOCE
             </p>
             <h3 className="mt-2 text-3xl font-bold">50% de descuento</h3>
             <p className="mt-3 max-w-sm text-sm leading-6 text-plum-foreground/70">

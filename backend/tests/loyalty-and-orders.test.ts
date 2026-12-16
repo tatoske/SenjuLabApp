@@ -57,7 +57,7 @@ describe("Reglas de fidelización, promociones y caja menor", () => {
     expect(expired.ok).toBe(false);
   });
 
-  it("calcula elegibilidad y descuentos de premios 06 y 11", () => {
+  it("calcula elegibilidad y descuentos de premios 06 y 12", () => {
     expect(getRewardEligibility(5)).toEqual({
       eligibleFreeMini06: false,
       eligibleHalfOff11: false,
@@ -67,6 +67,10 @@ describe("Reglas de fidelización, promociones y caja menor", () => {
       eligibleHalfOff11: false,
     });
     expect(getRewardEligibility(11)).toEqual({
+      eligibleFreeMini06: true,
+      eligibleHalfOff11: false,
+    });
+    expect(getRewardEligibility(12)).toEqual({
       eligibleFreeMini06: true,
       eligibleHalfOff11: true,
     });

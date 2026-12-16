@@ -291,7 +291,7 @@ export function PosVentasPage() {
         POS Mostrador y QR
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Escanea o busca la tarjeta QR del cliente, canjea premios 06/11,
+        Escanea o busca la tarjeta QR del cliente, canjea premios 06/12,
         descuenta stock e ingresa efectivo automáticamente a Caja Menor.
       </p>
 
@@ -358,7 +358,7 @@ export function PosVentasPage() {
                     )}
                     {customerData.eligibility.eligibleHalfOff11 && (
                       <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
-                        Apto 11 -50%
+                        Apto 12 -50%
                       </span>
                     )}
                   </div>
@@ -530,7 +530,7 @@ export function PosVentasPage() {
                       )}
                     >
                       <Swords className="h-3 w-3" />
-                      11 -50%
+                      12 -50%
                     </button>
                   </div>
                 </div>
