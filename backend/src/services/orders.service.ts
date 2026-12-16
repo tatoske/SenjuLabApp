@@ -1,3 +1,4 @@
+import type { UserRole } from "@prisma/client";
 import { computeOrderTotals, validatePromoForScope } from "../lib/loyalty.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -12,7 +13,7 @@ export interface CheckoutInput {
 export interface OrderActor {
   id: string;
   name: string;
-  role: string;
+  role: UserRole;
   points: number;
 }
 
@@ -158,6 +159,7 @@ export async function voidOrder(actor: OrderActor, orderId: string, reason?: str
     });
 
     for (const item of order.items) {
+      if (!item.productId) continue;
       await tx.product.updateMany({
         where: { id: item.productId },
         data: { stock: { increment: item.quantity } },
@@ -195,6 +197,7 @@ export async function revertVoidOrder(actor: OrderActor, orderId: string) {
     if (order.status !== "Anulado") throw new Error("El pedido no está anulado.");
 
     for (const item of order.items) {
+      if (!item.productId) continue;
       const dec = await tx.product.updateMany({
         where: { id: item.productId, stock: { gte: item.quantity } },
         data: { stock: { decrement: item.quantity } },
