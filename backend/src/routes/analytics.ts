@@ -18,6 +18,10 @@ export async function analyticsRoutes(app: FastifyInstance) {
 
     const [dbOrders, printOrders, reservations] = await Promise.all([
       prisma.order.findMany({
+        where: {
+          status: { not: "Anulado" },
+          user: { deletedAt: null },
+        },
         include: {
           user: {
             select: {
