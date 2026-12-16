@@ -9,8 +9,32 @@ import { formatCOP } from "@/lib/utils";
 
 export function ComprasPage() {
   const { user } = useAuth();
-  const { data: orders = [], refetch } = useMyOrdersQuery(Boolean(user));
+  const isStaff = Boolean(user && ["admin", "superadmin", "trabajador"].includes(user.role));
+  const { data: myOrders = [], refetch } = useMyOrdersQuery(Boolean(user) && !isStaff);
+  const [adminOrders, setAdminOrders] = useState<typeof myOrders>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isStaff) return;
+    fetch("/api/orders/all", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : { orders: [] }))
+      .then((d) => setAdminOrders(d.orders ?? []))
+      .catch(() => setAdminOrders([]));
+  }, [isStaff]);
+
+  const orders = isStaff ? adminOrders : myOrders;
+
+  async function refreshOrders() {
+    if (isStaff) {
+      const r = await fetch("/api/orders/all", { credentials: "include" });
+      if (r.ok) {
+        const d = await r.json();
+        setAdminOrders(d.orders ?? []);
+      }
+    } else {
+      await refetch();
+    }
+  }
 
   async function handleToggleVoid(orderId: string, isVoided: boolean) {
     setBusyId(orderId);
@@ -22,7 +46,7 @@ export function ComprasPage() {
         credentials: "include",
         body: JSON.stringify({}),
       });
-      if (res.ok) await refetch();
+      if (res.ok) await refreshOrders();
     } finally {
       setBusyId(null);
     }

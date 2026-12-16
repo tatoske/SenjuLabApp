@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { requireAuth } from "../lib/auth.js";
-import { getUserOrders, processCheckout, voidOrder, revertVoidOrder } from "../services/orders.service.js";
+import { requireAuth, requireRole, STAFF_ROLES } from "../lib/auth.js";
+import { getAllOrders, getUserOrders, processCheckout, voidOrder, revertVoidOrder } from "../services/orders.service.js";
 
 const checkoutSchema = z.object({
   orderType: z.enum(["compra", "reserva"]),
@@ -24,6 +24,14 @@ export async function orderRoutes(app: FastifyInstance) {
     if (!actor) return;
 
     const orders = await getUserOrders(actor.id);
+    return { orders };
+  });
+
+  app.get("/api/orders/all", async (request, reply) => {
+    const actor = await requireRole(request, reply, STAFF_ROLES);
+    if (!actor) return;
+
+    const orders = await getAllOrders();
     return { orders };
   });
 

@@ -25,6 +25,16 @@ export async function getUserOrders(userId: string) {
   });
 }
 
+export async function getAllOrders() {
+  return prisma.order.findMany({
+    include: {
+      items: true,
+      user: { select: { id: true, name: true, email: true, memberCode: true } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function processCheckout(actor: OrderActor, data: CheckoutInput) {
   return prisma.$transaction(async (tx) => {
     const productIds = data.items.map((i) => i.productId);
