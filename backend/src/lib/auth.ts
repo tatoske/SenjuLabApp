@@ -56,12 +56,14 @@ export async function optionalAuth(request: FastifyRequest) {
       return null;
     }
 
-    // Refresh sliding activity timestamp at most once every 30s
-    if (nowMs - user.lastActivityAt.getTime() > 30_000) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { lastActivityAt: new Date(nowMs) },
-      });
+    // Refresh sliding activity timestamp at most once every 60s without blocking the response
+    if (nowMs - user.lastActivityAt.getTime() > 60_000) {
+      void prisma.user
+        .update({
+          where: { id: user.id },
+          data: { lastActivityAt: new Date(nowMs) },
+        })
+        .catch(() => {});
     }
 
     return user;

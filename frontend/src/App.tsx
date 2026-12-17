@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -6,30 +7,44 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
-import { AuthPage } from "@/pages/AuthPage";
-import { CafeteriaPage } from "@/pages/CafeteriaPage";
-import { ComprasPage } from "@/pages/ComprasPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { EventosPage } from "@/pages/EventosPage";
 import { HomePage } from "@/pages/HomePage";
-import { ImpresionPage } from "@/pages/ImpresionPage";
-import { PerfilPage } from "@/pages/PerfilPage";
-import { PinturasPage } from "@/pages/PinturasPage";
-import { PromosPage } from "@/pages/PromosPage";
-import { ReservasPage } from "@/pages/ReservasPage";
-import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
-import { TarjetaPage } from "@/pages/TarjetaPage";
-import { TiendaPage } from "@/pages/TiendaPage";
-import { ActividadLogPage } from "@/pages/admin/ActividadLogPage";
-import { AnaliticaPage } from "@/pages/admin/AnaliticaPage";
-import { CajaMenorPage } from "@/pages/admin/CajaMenorPage";
-import { CambiosSuperAdminPage } from "@/pages/admin/CambiosSuperAdminPage";
-import { EventosAdminPage } from "@/pages/admin/EventosAdminPage";
-import { InventarioPage } from "@/pages/admin/InventarioPage";
-import { PosVentasPage } from "@/pages/admin/PosVentasPage";
-import { PromocionesAdminPage } from "@/pages/admin/PromocionesAdminPage";
-import { TrabajadoresPage } from "@/pages/admin/TrabajadoresPage";
-import { UsuariosRolesPage } from "@/pages/admin/UsuariosRolesPage";
+
+const AuthPage = lazy(() => import("@/pages/AuthPage").then((m) => ({ default: m.AuthPage })));
+const CafeteriaPage = lazy(() => import("@/pages/CafeteriaPage").then((m) => ({ default: m.CafeteriaPage })));
+const ComprasPage = lazy(() => import("@/pages/ComprasPage").then((m) => ({ default: m.ComprasPage })));
+const DashboardPage = lazy(() => import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const EventosPage = lazy(() => import("@/pages/EventosPage").then((m) => ({ default: m.EventosPage })));
+const ImpresionPage = lazy(() => import("@/pages/ImpresionPage").then((m) => ({ default: m.ImpresionPage })));
+const PerfilPage = lazy(() => import("@/pages/PerfilPage").then((m) => ({ default: m.PerfilPage })));
+const PinturasPage = lazy(() => import("@/pages/PinturasPage").then((m) => ({ default: m.PinturasPage })));
+const PromosPage = lazy(() => import("@/pages/PromosPage").then((m) => ({ default: m.PromosPage })));
+const ReservasPage = lazy(() => import("@/pages/ReservasPage").then((m) => ({ default: m.ReservasPage })));
+const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
+const TarjetaPage = lazy(() => import("@/pages/TarjetaPage").then((m) => ({ default: m.TarjetaPage })));
+const TiendaPage = lazy(() => import("@/pages/TiendaPage").then((m) => ({ default: m.TiendaPage })));
+const ActividadLogPage = lazy(() => import("@/pages/admin/ActividadLogPage").then((m) => ({ default: m.ActividadLogPage })));
+const AnaliticaPage = lazy(() => import("@/pages/admin/AnaliticaPage").then((m) => ({ default: m.AnaliticaPage })));
+const CajaMenorPage = lazy(() => import("@/pages/admin/CajaMenorPage").then((m) => ({ default: m.CajaMenorPage })));
+const CambiosSuperAdminPage = lazy(() => import("@/pages/admin/CambiosSuperAdminPage").then((m) => ({ default: m.CambiosSuperAdminPage })));
+const EventosAdminPage = lazy(() => import("@/pages/admin/EventosAdminPage").then((m) => ({ default: m.EventosAdminPage })));
+const InventarioPage = lazy(() => import("@/pages/admin/InventarioPage").then((m) => ({ default: m.InventarioPage })));
+const PosVentasPage = lazy(() => import("@/pages/admin/PosVentasPage").then((m) => ({ default: m.PosVentasPage })));
+const PromocionesAdminPage = lazy(() => import("@/pages/admin/PromocionesAdminPage").then((m) => ({ default: m.PromocionesAdminPage })));
+const TrabajadoresPage = lazy(() => import("@/pages/admin/TrabajadoresPage").then((m) => ({ default: m.TrabajadoresPage })));
+const UsuariosRolesPage = lazy(() => import("@/pages/admin/UsuariosRolesPage").then((m) => ({ default: m.UsuariosRolesPage })));
+
+function PageLoader() {
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 animate-pulse">
+      <div className="h-8 w-56 rounded-xl bg-muted" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="h-44 rounded-2xl bg-muted" />
+        <div className="h-44 rounded-2xl bg-muted" />
+        <div className="h-44 rounded-2xl bg-muted" />
+      </div>
+    </div>
+  );
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,6 +67,7 @@ export function App() {
         <AuthProvider>
           <CartProvider>
             <BrowserRouter>
+            <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route
                 path="/"
@@ -238,6 +254,7 @@ export function App() {
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
             <FloatingChat />
             <ThemeAwareToaster />
           </BrowserRouter>

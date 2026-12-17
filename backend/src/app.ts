@@ -1,8 +1,10 @@
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
 import multipart from "@fastify/multipart";
+import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import { ensureUploadDirs, getUploadRoot } from "./lib/uploads.js";
 import { adminRoutes } from "./routes/admin.js";
@@ -36,14 +38,29 @@ export async function createApp() {
     configuredOrigins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   }
 
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+  });
+
+  await app.register(rateLimit, {
+    max: 120,
+    timeWindow: "1 minute",
+  });
+
   await app.register(cors, {
     origin: configuredOrigins,
     credentials: true,
   });
 
+  const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  const jwtSecret = process.env.JWT_SECRET;
+  if (isProd && !jwtSecret) {
+    throw new Error("JWT_SECRET debe estar definido en producción.");
+  }
+
   await app.register(cookie);
   await app.register(jwt, {
-    secret: process.env.JWT_SECRET || "senjulab_dev_secret_key",
+    secret: jwtSecret || "senjulab_dev_secret_key",
   });
   await app.register(multipart, {
     limits: {
@@ -79,9 +96,12 @@ export async function createApp() {
         .send({ error: "Referencia inválida o asociada a otros registros." });
     }
     app.log.error(error);
-    return reply
-      .code(errObj.statusCode || 500)
-      .send({ error: errObj.message || "Error interno del servidor." });
+    const statusCode = errObj.statusCode || 500;
+    const message =
+      statusCode >= 500
+        ? "Error interno del servidor."
+        : errObj.message || "Solicitud inválida.";
+    return reply.code(statusCode).send({ error: message });
   });
 
   app.get("/api/health", async () => ({ ok: true, service: "senju-lab-api" }));

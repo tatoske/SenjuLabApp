@@ -453,3 +453,16 @@
     display: none;
   }
 }
+
+.animate-stagger-1 {
+  animation-delay: 60ms;
+}
+.animate-stagger-2 {
+  animation-delay: 120ms;
+}
+.animate-stagger-3 {
+  animation-delay: 180ms;
+}
+.animate-stagger-4 {
+  animation-delay: 240ms;
+}
